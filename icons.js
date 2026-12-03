@@ -26,16 +26,17 @@ const ICONS = {
   // ----- Quartermaster -----
   crosshair: '<circle cx="12" cy="12" r="9"/><path d="M22 12h-5M7 12H2M12 7V2M12 22v-5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-  // A pistol, side on, pointing right: slide, grip, trigger guard, trigger.
-  handgun: '<path d="M3 6.5h17a1 1 0 0 1 1 1V10H3z"/><path d="M4.5 10 3 19h4.5l1.3-6H11a1.5 1.5 0 0 0 1.5-1.5V10"/><path d="M9.5 10v1.5"/><path d="M19.5 6.5V5.5"/>',
-  // Long guns are drawn side on and tilted up to the right, so they have
-  // room for a stock, receiver, and barrel at icon size.
-  // A scoped rifle: stock, receiver, scope, magazine, grip, long barrel.
-  rifle: '<g transform="rotate(-38 12 12)"><path d="M-1.5 10.5 3 11.5v2.5l-4.5 1z"/><path d="M3 11h8.5v3H3z"/><path d="M11.5 12.5h13"/><path d="M4.5 8.5h6"/><path d="M8.5 14l.8 3"/><path d="M5 14l-.8 2.5"/></g>',
-  // A rimfire rifle: the same, without the scope or magazine.
-  rimfire: '<g transform="rotate(-38 12 12)"><path d="M-1.5 10.5 3 11.5v2.5l-4.5 1z"/><path d="M3 11h8.5v3H3z"/><path d="M11.5 12.5h13"/><path d="M5 14l-.8 2.5"/></g>',
-  // A pump shotgun: short receiver, long barrel, pump under the barrel.
-  shotgun: '<g transform="rotate(-38 12 12)"><path d="M-1.5 10.5 3 11.5v2.5l-4.5 1z"/><path d="M3 11h6v3H3z"/><path d="M9 11.5h15.5"/><path d="M12 14.5h6"/><path d="M5 14l-.8 2.5"/></g>',
+  // Firearms are filled silhouettes, side on and pointing right, which
+  // read better than outlines at icon size.
+  // A pistol: slide, grip, and trigger guard.
+  handgun: '<g fill="currentColor" stroke="none"><path d="M3 6h16.5a1.5 1.5 0 0 1 1.5 1.5V10H3z"/><path d="M4.2 10h4.6l-1.4 8.6a.6.6 0 0 1-.6.4H3.3a.5.5 0 0 1-.5-.6z"/></g><path d="M8.6 10.6v1.4a1.6 1.6 0 0 0 1.6 1.6h.9a1.4 1.4 0 0 0 1.4-1.4V10" stroke-width="1.4"/>',
+  // An AR-15: collapsible stock, receiver with rail, handguard, front sight
+  // post, barrel, pistol grip, and curved magazine.
+  rifle: '<g fill="currentColor" stroke="none"><path d="M1 9.6h3.6v.9H6v1.6H4.6v1L1 14.6z"/><path d="M6 9.4h6.6v3.2H6z"/><path d="M6.6 8.4h5.6v1H6.6z"/><path d="M12.6 9.8H18v2.4h-5.4z"/><path d="M16.1 9.8l.7-2.6h.8l.6 2.6z"/><path d="M18 10.5h5v.9h-5z"/><path d="M7 12.6h2.1l-.8 4a.5.5 0 0 1-.6.4l-1.4-.3z"/><path d="M10 12.6h2.3c.1 1.7.5 3.2 1.2 4.5l-2 .8C10.6 16.3 10.1 14.5 10 12.6z"/></g>',
+  // A traditional bolt-action rifle: one-piece wood stock, scope, bolt handle.
+  rimfire: '<g fill="currentColor" stroke="none"><path d="M1 10.6l5.6 1h11.6V13H10.2l-1.1 1.8H7.7l-.3-1L1 16z"/><path d="M8 10h4.4v1.8H8z"/><path d="M12 10.3h11v.9H12z"/><circle cx="12.4" cy="14" r="1"/><rect x="7" y="7.5" width="8" height="1.6" rx=".8"/><path d="M8.6 9h.9v1h-.9zM12.2 9h.9v1h-.9z"/></g><path d="M10.8 11.4l1.4 2.3" stroke-width="1.2"/><path d="M22.4 10.4v-.8" stroke-width="1"/>',
+  // A pump shotgun: wood stock, long barrel with the magazine tube under it, pump.
+  shotgun: '<g fill="currentColor" stroke="none"><path d="M1 11.2l7.4.6H10v1.6H8.8l-.8.8H6.8L1 16.4z"/><path d="M8 10h3.5v2.2H8z"/><path d="M11.5 10.2H23v1H11.5z"/><path d="M13.5 12h5.5v1.8h-5.5z"/></g><path d="M11.5 12.2H23" stroke-width="1"/>',
   bullet: '<path d="M9 21V11c0-4 3-8 3-8s3 4 3 8v10z"/><path d="M9 15h6"/><path d="M8 21h8"/>',
   cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',

@@ -54,3 +54,7 @@ dialog form { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-beha
 .part-use { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; font-size: .9rem; color: var(--text); padding: 4px 0; }
 .part-use input { width: 80px; }
 .defaults-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 8px; }
+
+/* Long guns are wide and thin, so firearm cards draw their icon larger */
+#firearm-grid .cat-icon svg { width: 36px; height: 36px; }
+#firearm-grid .cat-icon { margin-bottom: 0; }
