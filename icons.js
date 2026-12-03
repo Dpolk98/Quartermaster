@@ -26,10 +26,16 @@ const ICONS = {
   // ----- Quartermaster -----
   crosshair: '<circle cx="12" cy="12" r="9"/><path d="M22 12h-5M7 12H2M12 7V2M12 22v-5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-  // A pistol, side on: slide, grip, and trigger guard.
-  handgun: '<path d="M3 6h18v5H11.5l-1 2.5"/><path d="M8.5 11l-2.2 8H3l1.6-8"/><path d="M10.5 13.5a2 2 0 0 1-2.6.7"/><path d="M19 6V4.5"/>',
-  // A long gun, side on: stock, action, and barrel.
-  rifle: '<path d="M2 15.5 5 12h8l1-1.5h8"/><path d="M2 15.5V18h4l2.5-3.5H13"/><path d="M10 14.5l.5 2.5h2l-.5-2.5"/><path d="M15 10.5V9h3"/>',
+  // A pistol, side on, pointing right: slide, grip, trigger guard, trigger.
+  handgun: '<path d="M3 6.5h17a1 1 0 0 1 1 1V10H3z"/><path d="M4.5 10 3 19h4.5l1.3-6H11a1.5 1.5 0 0 0 1.5-1.5V10"/><path d="M9.5 10v1.5"/><path d="M19.5 6.5V5.5"/>',
+  // Long guns are drawn side on and tilted up to the right, so they have
+  // room for a stock, receiver, and barrel at icon size.
+  // A scoped rifle: stock, receiver, scope, magazine, grip, long barrel.
+  rifle: '<g transform="rotate(-38 12 12)"><path d="M-1.5 10.5 3 11.5v2.5l-4.5 1z"/><path d="M3 11h8.5v3H3z"/><path d="M11.5 12.5h13"/><path d="M4.5 8.5h6"/><path d="M8.5 14l.8 3"/><path d="M5 14l-.8 2.5"/></g>',
+  // A rimfire rifle: the same, without the scope or magazine.
+  rimfire: '<g transform="rotate(-38 12 12)"><path d="M-1.5 10.5 3 11.5v2.5l-4.5 1z"/><path d="M3 11h8.5v3H3z"/><path d="M11.5 12.5h13"/><path d="M5 14l-.8 2.5"/></g>',
+  // A pump shotgun: short receiver, long barrel, pump under the barrel.
+  shotgun: '<g transform="rotate(-38 12 12)"><path d="M-1.5 10.5 3 11.5v2.5l-4.5 1z"/><path d="M3 11h6v3H3z"/><path d="M9 11.5h15.5"/><path d="M12 14.5h6"/><path d="M5 14l-.8 2.5"/></g>',
   bullet: '<path d="M9 21V11c0-4 3-8 3-8s3 4 3 8v10z"/><path d="M9 15h6"/><path d="M8 21h8"/>',
   cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
