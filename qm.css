@@ -54,3 +54,8 @@ dialog form { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-beha
 .part-use { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; font-size: .9rem; color: var(--text); padding: 4px 0; }
 .part-use input { width: 80px; }
 .defaults-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 8px; }
+
+/* Firearm rows open the firearm's page from anywhere in the row */
+.item.row-link { cursor: pointer; border-radius: 8px; padding-inline: 8px; margin-inline: -8px; transition: background-color .15s; }
+.item.row-link:hover { background: var(--bg); }
+@media (hover: hover) { .item.row-link:hover .title a { color: var(--accent); } }
