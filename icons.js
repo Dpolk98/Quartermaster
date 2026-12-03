@@ -30,9 +30,10 @@ const ICONS = {
   // read better than outlines at icon size.
   // A pistol: slide, raked grip, and trigger guard.
   handgun: '<g fill="currentColor" stroke="none"><path d="M3 6.5h16a1 1 0 0 1 1 1v3H3z"/><path d="M4.6 10.5h4.6l-2.1 8.2H2.6z"/><path d="M9 10.5h3.4v1.2a1.6 1.6 0 0 1-1.6 1.6H8.4l.2-1.1h1.9a.6.6 0 0 0 .6-.6v-.1H9z"/></g>',
-  // An AR-15: stock, receiver and handguard, carry rail, front sight post,
-  // barrel, pistol grip, and magazine.
-  rifle: '<g fill="currentColor" stroke="none"><path d="M1 8.8h4.5v4.2H4.2L1 14.6z"/><path d="M5.5 9.5H18v3H5.5z"/><path d="M7 8.1h5v1.4H7z"/><path d="M15.4 9.5l.7-2.3h1l.5 2.3z"/><path d="M18 10.4h5v1.2h-5z"/><path d="M7.2 12.5h2.3l-1 4.3H6.3z"/><path d="M10.7 12.5h2.6l1 4.6-2.5.6z"/></g>',
+  // An AR-15, traced by eye from a reference silhouette: collapsible stock,
+  // buffer tube, receiver with rear sight, handguard with vertical grip,
+  // front sight, barrel with muzzle device, pistol grip, and magazine.
+  rifle: '<g fill="currentColor" stroke="none"><path d="M1 9.3h5v2.3l-4.3 1.9L1 13.2z"/><path d="M6 9.9h1.6v.9H6z"/><path d="M7.4 9.3h5.2v2.3H7.4z"/><path d="M8.6 8.3h.9v1h-.9z"/><path d="M12.4 9.4h6.4v1.6h-6.4z"/><path d="M17.3 9.4l.6-1.4h.6l.3 1.4z"/><path d="M18.6 9.9h3.6v.6h-3.6z"/><path d="M21.9 9.7h1.1v1h-1.1z"/><path d="M7.8 11.4h1.8l-1.3 3.2-1.7-.3z"/><path d="M10.1 11.4h2.5l.8 4.2-2.5.4z"/><path d="M13.6 11h1.1v2.7h-1.1z"/></g>',
   // A traditional bolt-action rifle: one-piece wood stock, scope, bolt handle.
   rimfire: '<g fill="currentColor" stroke="none"><path d="M1 10.4 7.5 11.2H18.5v1.7H10c-.9 0-1.4.5-1.7 1.4H7c-.3-.8-.9-1.1-1.9-.8L1 15.2z"/><path d="M8 9.6h4.2v2H8z"/><path d="M12 10h11v1.2H12z"/><rect x="7.4" y="6.8" width="7.6" height="1.9" rx=".95"/><path d="M9 8.6h1v1H9zM12.4 8.6h1v1h-1z"/><circle cx="12.8" cy="13.6" r="1.1"/></g><path d="M11 11.2l1.6 2.2" stroke-width="1.3"/>',
   // A pump shotgun: wood stock, long barrel with the magazine tube under it, pump.
