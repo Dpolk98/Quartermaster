@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Quartermaster app icon: a crosshair on the app's green, like Prep
+       Tracker's. Browser tabs use this file; the home-screen PNGs next to it
+       are drawn from it (see README). -->
+  <rect width="512" height="512" rx="110" fill="#2f6b4f"/>
+  <g transform="translate(106 106) scale(12.5)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M22.5 12h-5.5M7 12H1.5M12 7V1.5M12 22.5V17"/>
+    <circle cx="12" cy="12" r="1.4" fill="#fff" stroke="none"/>
+  </g>
+</svg>

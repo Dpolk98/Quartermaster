@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quartermaster</title>
+  <!-- App icon: browser tabs use the SVG; home screens use the PNGs -->
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Quartermaster">
+  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="qm.css">
+  <!-- The theme chosen in Settings, applied before the page is drawn -->
+  <script>try { var t = localStorage.getItem('quartermaster:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+  <header class="top">
+    <button id="menu-btn" class="icon-btn" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a href="#/" class="brand">Quartermaster</a>
+  </header>
+
+  <!-- Slide-out navigation -->
+  <div id="scrim" class="scrim" hidden></div>
+  <nav id="drawer" class="drawer" aria-label="Sections" inert>
+    <div class="drawer-head">
+      <span>Quartermaster</span>
+      <button id="menu-close" class="icon-btn" aria-label="Close menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <ul id="nav-list"></ul>
+  </nav>
+
+  <main>
+    <div class="page-head">
+      <span class="page-icon" id="page-icon"></span>
+      <a href="#/settings" class="page-back" id="page-back" aria-label="Back to Settings" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </a>
+      <div>
+        <h1 id="page-title">Overview</h1>
+        <p class="sub" id="page-sub"></p>
+      </div>
+    </div>
+
+    <!-- ===== Overview ===== -->
+    <div id="view-overview" class="view">
+      <section class="summary" aria-label="Summary">
+        <a class="stat stat-link" href="#/firearms"><span class="num" id="stat-firearms">0</span><span class="label">Firearms</span></a>
+        <a class="stat stat-link" href="#/range"><span class="num" id="stat-rounds">0</span><span class="label">Rounds Fired</span></a>
+        <a class="stat bad stat-link" href="#/maintenance"><span class="num" id="stat-due">0</span><span class="label">Maintenance Due</span></a>
+        <a class="stat warn stat-link" href="#/parts" id="stat-low-link"><span class="num" id="stat-low">0</span><span class="label">Low Stock</span></a>
+      </section>
+
+      <section class="card backup-reminder" id="backup-reminder" aria-labelledby="backup-reminder-title" hidden>
+        <h2 id="backup-reminder-title">Time for a Backup</h2>
+        <p id="backup-reminder-text"></p>
+        <div class="data-tools">
+          <button type="button" class="primary" id="backup-reminder-export">Export backup</button>
+          <button type="button" id="backup-reminder-later">Remind me later</button>
+        </div>
+      </section>
+
+      <section class="card quick-card">
+        <h2>Back From the Range?</h2>
+        <p class="mindset">Log how many rounds you fired, and each firearm’s count and maintenance schedule update on their own.</p>
+        <div class="data-tools">
+          <button type="button" class="primary" data-open="session">Log a range trip</button>
+          <button type="button" data-open="firearm">Add a firearm</button>
+        </div>
+      </section>
+
+      <section class="card attention-card" id="attention-card" hidden>
+        <h2>Needs Attention</h2>
+        <ul class="items" id="attention-list"></ul>
+      </section>
+
+      <h2 class="section-title" id="overview-firearms-title">Your Firearms</h2>
+      <section class="cat-grid" id="firearm-grid" aria-labelledby="overview-firearms-title"></section>
+    </div>
+
+    <!-- ===== Firearms ===== -->
+    <div id="view-firearms" class="view" hidden>
+      <section class="card">
+        <div class="list-head">
+          <h2>All Firearms</h2>
+          <div class="filters">
+            <input id="firearm-search" type="search" placeholder="Search…" aria-label="Search firearms">
+            <button type="button" class="primary" data-open="firearm">Add a firearm</button>
+          </div>
+        </div>
+        <ul class="items" id="firearm-list"></ul>
+        <p class="empty" id="firearm-empty" hidden></p>
+      </section>
+    </div>
+
+    <!-- ===== One firearm ===== -->
+    <div id="view-firearm" class="view" hidden>
+      <section class="card firearm-panel">
+        <div class="water-big"><span id="fa-rounds">0</span><span class="goal">rounds</span></div>
+        <span class="label" id="fa-rounds-label">fired, including any from before you started tracking</span>
+        <dl class="facts" id="fa-facts"></dl>
+        <div class="data-tools fa-tools">
+          <button type="button" class="primary" id="fa-log">Log a range trip</button>
+          <button type="button" id="fa-edit">Edit</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Maintenance Schedule</h2>
+          <button type="button" class="link-btn" id="fa-add-task">Add a task</button>
+        </div>
+        <ul class="items" id="fa-tasks"></ul>
+        <p class="empty" id="fa-tasks-empty" hidden>No maintenance scheduled yet. Add a task, like cleaning every few hundred rounds, or check your owner’s manual for what it recommends.</p>
+        <div class="data-tools fa-tools">
+          <button type="button" id="fa-log-maint">Log maintenance</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Spare Parts and Ammo</h2>
+          <a class="link-btn" href="#/parts">All parts</a>
+        </div>
+        <ul class="items" id="fa-parts"></ul>
+        <p class="empty" id="fa-parts-empty" hidden>No spare parts set aside for this firearm yet.</p>
+        <p class="hint" id="fa-ammo"></p>
+        <div class="data-tools fa-tools">
+          <button type="button" id="fa-add-part">Add a spare part</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>History</h2>
+        <ul class="items" id="fa-history"></ul>
+        <p class="empty" id="fa-history-empty" hidden>Range trips and maintenance for this firearm will show here.</p>
+      </section>
+    </div>
+
+    <!-- ===== Range log ===== -->
+    <div id="view-range" class="view" hidden>
+      <section class="summary summary-3" aria-label="Range totals">
+        <div class="stat"><span class="num" id="range-year">0</span><span class="label" id="range-year-label">Rounds This Year</span></div>
+        <div class="stat"><span class="num" id="range-trips">0</span><span class="label">Trips Logged</span></div>
+        <div class="stat"><span class="num" id="range-malf">0</span><span class="label">Malfunctions Logged</span></div>
+      </section>
+      <section class="card">
+        <div class="list-head">
+          <h2>Range Trips</h2>
+          <div class="filters">
+            <select id="range-filter" aria-label="Show trips for"></select>
+            <button type="button" class="primary" data-open="session">Log a range trip</button>
+          </div>
+        </div>
+        <ul class="items" id="range-list"></ul>
+        <p class="empty" id="range-empty" hidden></p>
+      </section>
+    </div>
+
+    <!-- ===== Maintenance ===== -->
+    <div id="view-maintenance" class="view" hidden>
+      <section class="card">
+        <div class="list-head">
+          <h2>Schedule</h2>
+          <div class="filters">
+            <button type="button" data-open="task">Add a task</button>
+            <button type="button" class="primary" data-open="maint">Log maintenance</button>
+          </div>
+        </div>
+        <p class="hint">Sorted with what’s due first. A task is due once either its round count or its time runs out, whichever comes first.</p>
+        <ul class="items" id="task-list"></ul>
+        <p class="empty" id="task-empty" hidden></p>
+      </section>
+      <section class="card">
+        <h2>Maintenance Log</h2>
+        <ul class="items" id="maint-list"></ul>
+        <p class="empty" id="maint-empty" hidden>Nothing logged yet. Tap Done on a task, or Log maintenance, after you clean or work on a firearm.</p>
+      </section>
+    </div>
+
+    <!-- ===== Spare parts ===== -->
+    <div id="view-parts" class="view" hidden>
+      <section class="card">
+        <div class="list-head">
+          <h2>Parts on Hand</h2>
+          <div class="filters">
+            <input id="part-search" type="search" placeholder="Search…" aria-label="Search parts">
+            <button type="button" class="primary" data-open="part">Add a part</button>
+          </div>
+        </div>
+        <p class="hint">Set a minimum to get a low-stock flag when you’re down to your last few.</p>
+        <div id="part-list"></div>
+        <p class="empty" id="part-empty" hidden></p>
+      </section>
+    </div>
+
+    <!-- ===== Ammunition ===== -->
+    <div id="view-ammo" class="view" hidden>
+      <section class="card">
+        <div class="list-head">
+          <h2>Ammo on Hand</h2>
+          <div class="filters">
+            <button type="button" class="primary" data-open="ammo">Add ammo</button>
+          </div>
+        </div>
+        <p class="hint">Counts are in rounds. When you log a range trip with ammo from this list, the rounds fired come off its count.</p>
+        <div id="ammo-totals"></div>
+        <div id="ammo-list"></div>
+        <p class="empty" id="ammo-empty" hidden></p>
+      </section>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div id="view-settings" class="view" hidden>
+      <div id="settings-menu" class="settings-menu"></div>
+
+      <section class="card" data-settings="defaults">
+        <p class="hint settings-hint">When you add a firearm, it can start with a cleaning task on this schedule. Each firearm’s tasks can be changed on its own page. Your owner’s manual is the best guide for how often to clean.</p>
+        <div class="grid defaults-grid">
+          <label>Clean every (rounds)
+            <input type="number" id="default-rounds" min="0" step="1" inputmode="numeric" pattern="[0-9]*">
+          </label>
+          <label>Or every (months)
+            <input type="number" id="default-months" min="0" step="1" inputmode="numeric" pattern="[0-9]*">
+          </label>
+        </div>
+        <p class="hint settings-hint">Leave one blank (or 0) to go by the other only.</p>
+      </section>
+
+      <section class="card" data-settings="theme">
+        <p class="hint settings-hint">Changes how the app looks on this device. Your firearms and logs stay the same.</p>
+        <div class="theme-options" id="settings-themes"></div>
+      </section>
+
+      <section class="card" data-settings="backup">
+        <p class="settings-text">Everything is saved only in this browser, on this device. Export a backup now and then to keep a copy, or to move everything to a new phone or computer. If you clear your browser data or switch browsers, import the backup to bring it all back.</p>
+        <p class="settings-text">Backups include serial numbers, so keep the file somewhere private.</p>
+        <p class="settings-text" id="backup-last"></p>
+        <p class="hint settings-hint">Importing replaces what’s here now, so you’ll be asked to confirm first.</p>
+        <div class="data-tools">
+          <button id="export-btn">Export backup</button>
+          <label class="file-btn">Import backup
+            <input type="file" id="import-file" accept="application/json" hidden>
+          </label>
+        </div>
+      </section>
+
+      <section class="card" data-settings="about" id="about">
+        <p class="settings-text">Quartermaster was developed with the help of AI. It’s free to use, has no ads, and keeps your data on your device. Nothing you enter is sent anywhere.</p>
+        <p class="settings-text" id="offline-status" hidden>Saved on this device, so it opens without a connection.</p>
+        <p class="settings-text"><a href="#/welcome">Read the welcome guide again</a></p>
+        <div class="install-about" id="install-about" hidden>
+          <h3>Install the App</h3>
+          <p class="settings-text">Add Quartermaster to your home screen to open it like any other app, full screen and even with no connection.</p>
+          <div id="install-about-steps"></div>
+          <div class="data-tools">
+            <button type="button" class="primary" id="install-about-btn" hidden>Install</button>
+          </div>
+        </div>
+        <div class="update-check" id="update-check" hidden>
+          <p class="settings-text" id="update-status" aria-live="polite">Checks for a new version each time the app opens.</p>
+          <div class="data-tools">
+            <button type="button" id="update-check-btn">Check for updates</button>
+            <button type="button" class="primary" id="update-apply-settings" hidden>Update now</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" data-settings="contact">
+        <div id="contact-box">
+          <p class="hint settings-hint">Send a question, comment, or concern straight to the developer. Your message goes by email without showing anyone’s address. If you’d like an answer, add your email below; the developer’s address is only shown to you if they reply.</p>
+          <form id="contact-form" class="contact-form" novalidate>
+            <label>What it’s about
+              <select id="contact-topic">
+                <option>Question</option>
+                <option>Comment</option>
+                <option>Concern</option>
+              </select>
+            </label>
+            <label>Message
+              <textarea id="contact-message" rows="6" maxlength="4000" required placeholder="Type your message here"></textarea>
+            </label>
+            <label><span>Your email <span class="optional">(optional, only for a reply)</span></span>
+              <input id="contact-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+            </label>
+            <!-- Left blank by people; filled in by spam bots (Web3Forms honeypot). -->
+            <input type="checkbox" name="botcheck" id="contact-botcheck" class="contact-trap" tabindex="-1" aria-hidden="true">
+            <p class="hint contact-privacy">Only what you type here is sent. Nothing about your firearms, logs, or settings is included.</p>
+            <p class="contact-status" id="contact-status" role="status" aria-live="polite" hidden></p>
+            <div class="data-tools">
+              <button type="submit" class="primary" id="contact-send">Send message</button>
+            </div>
+          </form>
+          <div class="contact-sent" id="contact-sent" hidden>
+            <h3>Message Sent</h3>
+            <p class="settings-text" id="contact-sent-text"></p>
+            <div class="data-tools">
+              <button type="button" id="contact-another">Send another message</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" data-settings="support">
+        <p class="settings-text">If you find Quartermaster useful and would like to support it, you can <a id="settings-tip-link" href="https://ko-fi.com/DanielPolk" target="_blank" rel="noopener">leave a tip on Ko-fi</a>. It’s completely optional.</p>
+        <div class="data-tools">
+          <a class="file-btn link-button" id="kofi-link" href="https://ko-fi.com/DanielPolk" target="_blank" rel="noopener">Support on Ko-fi ↗</a>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== Print summary ===== -->
+    <div id="view-print" class="view" hidden>
+      <section class="card print-controls">
+        <p class="settings-text">A record of your firearms to keep on paper or as a PDF: what you own, round counts, maintenance, spare parts, and ammo. Useful for insurance records or a safe file.</p>
+        <div class="print-options">
+          <label class="check-label"><input type="checkbox" id="print-serials"> Include serial numbers</label>
+          <label class="check-label"><input type="checkbox" id="print-values"> Include purchase prices</label>
+        </div>
+        <p class="hint settings-hint">Serial numbers and prices are left off unless you tick the boxes, since anyone who finds a printout can read it.</p>
+        <div class="data-tools">
+          <button type="button" class="primary" id="print-btn">Print or save as PDF</button>
+        </div>
+      </section>
+      <article class="card print-doc" id="print-doc" aria-label="Summary preview"></article>
+    </div>
+
+    <!-- ===== Welcome guide (new users, and from Settings) ===== -->
+    <div id="view-welcome" class="view" hidden>
+      <section class="card welcome-tour">
+        <h2>What Quartermaster Does</h2>
+        <ul class="reasons">
+          <li><strong>Keeps a list of your firearms.</strong> Make, model, caliber, serial number, where it’s kept, and notes, all in one place.</li>
+          <li><strong>Counts every round.</strong> Log each range trip with the rounds fired, the ammo used, and any malfunctions. Each firearm keeps a running total, and you can add the rounds it had before you started tracking.</li>
+          <li><strong>Keeps maintenance on schedule.</strong> Give each firearm tasks like cleaning or replacing a spring, due every so many rounds, every so many months, or both. The Overview shows what’s due and what’s coming up.</li>
+          <li><strong>Tracks spare parts and ammo.</strong> Note what you have on hand and where it’s kept, and set a minimum to be flagged when you’re running low. Rounds fired at the range come off your ammo count.</li>
+          <li><strong>Prints a record.</strong> The Print Summary lists everything as a plain document, for paper or a PDF, with serial numbers only if you choose.</li>
+        </ul>
+      </section>
+
+      <section class="card backup-note" aria-labelledby="backup-note-title">
+        <h2 id="backup-note-title">Important: Export Your Data Regularly</h2>
+        <p>Quartermaster stores everything <strong>only in this browser, on this device</strong>. Nothing is saved online.</p>
+        <p>If your browser data is cleared, your browser is reset or reinstalled, or you move to a new phone or computer, <strong>everything you’ve entered will be gone unless you have a backup.</strong></p>
+        <p>To keep it safe, open <a href="#/settings/backup">Backup</a> in Settings and tap <strong>Export backup</strong> every so often. Keep the file somewhere private that you won’t lose. If you ever need it, tap <strong>Import backup</strong> in Settings to bring everything back.</p>
+      </section>
+
+      <div class="actions welcome-actions">
+        <button type="button" class="primary" id="welcome-start">Get started</button>
+      </div>
+    </div>
+  </main>
+
+  <section class="card update-bar" id="update-bar" role="status" aria-labelledby="update-bar-title" hidden>
+    <h2 id="update-bar-title">A New Version Is Ready</h2>
+    <p>Updating reloads the app. Your firearms and logs stay on this device.</p>
+    <div class="data-tools">
+      <button type="button" class="primary" id="update-apply">Update now</button>
+      <button type="button" id="update-later">Later</button>
+    </div>
+  </section>
+
+  <!-- Shown while the app reloads into a new version, and after (app/update.js) -->
+  <dialog id="update-dialog" class="update-dialog" aria-labelledby="update-dialog-title">
+    <div class="update-dialog-body" id="update-dialog-body">
+      <div class="update-progress" id="update-progress" role="status">
+        <span class="update-spinner" aria-hidden="true"></span>
+        <h2 id="update-dialog-title">Updating…</h2>
+        <p class="settings-text">This only takes a moment.</p>
+      </div>
+      <div class="update-done" id="update-done" hidden>
+        <span class="update-done-mark" aria-hidden="true">✓</span>
+        <h2 id="update-done-title">Update Complete</h2>
+        <p class="settings-text">You’re on the newest version. Your firearms and logs are just as you left them.</p>
+        <div class="actions update-done-actions">
+          <button type="button" class="primary" id="update-done-close">Close</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add or edit a firearm (app/forms.js) -->
+  <dialog id="firearm-dialog" aria-labelledby="firearm-title">
+    <form id="firearm-form" autocomplete="off">
+      <h2 id="firearm-title">Add a Firearm</h2>
+      <div class="grid form-grid">
+        <label class="wide">Name
+          <input id="fa-name" required maxlength="60" placeholder="e.g. Carry pistol, Deer rifle">
+        </label>
+        <label>Make
+          <input id="fa-make" maxlength="60" placeholder="e.g. Glock">
+        </label>
+        <label>Model
+          <input id="fa-model" maxlength="60" placeholder="e.g. 19 Gen 5">
+        </label>
+        <label>Type
+          <select id="fa-type"></select>
+        </label>
+        <label>Caliber
+          <input id="fa-caliber" maxlength="40" list="caliber-list" placeholder="e.g. 9mm Luger">
+        </label>
+        <label><span>Serial number <span class="optional">(optional)</span></span>
+          <input id="fa-serial" maxlength="40" autocapitalize="characters" spellcheck="false">
+        </label>
+        <label><span>Acquired <span class="optional">(optional)</span></span>
+          <input id="fa-acquired" type="date">
+        </label>
+        <label><span>Rounds before tracking</span>
+          <input id="fa-base" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="0">
+          <span class="field-hint">A rough count is fine.</span>
+        </label>
+        <label><span>Purchase price ($) <span class="optional">(optional)</span></span>
+          <input id="fa-price" type="number" min="0" step="any" inputmode="decimal">
+        </label>
+        <label>Where it’s kept
+          <input id="fa-location" maxlength="60" placeholder="e.g. Safe, top shelf">
+        </label>
+        <label class="wide">Notes
+          <input id="fa-notes" maxlength="300" placeholder="Optics, upgrades, anything else">
+        </label>
+        <label class="check-label wide" id="fa-schedule-row"><input type="checkbox" id="fa-schedule" checked> <span id="fa-schedule-text">Add a cleaning task</span></label>
+      </div>
+      <div class="actions grab-actions">
+        <button type="button" class="danger-btn" id="fa-delete" hidden>Delete</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary" id="fa-save">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Log or edit a range trip -->
+  <dialog id="session-dialog" aria-labelledby="session-title">
+    <form id="session-form" autocomplete="off">
+      <h2 id="session-title">Log a Range Trip</h2>
+      <div class="grid form-grid">
+        <label class="wide">Firearm
+          <select id="s-firearm" required></select>
+        </label>
+        <label>Date
+          <input id="s-date" type="date" required>
+        </label>
+        <label>Rounds fired
+          <input id="s-rounds" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*" required>
+        </label>
+        <label><span>Malfunctions <span class="optional">(optional)</span></span>
+          <input id="s-malf" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="0">
+        </label>
+        <label class="wide">Ammo used <span class="optional">(optional)</span>
+          <select id="s-ammo"></select>
+          <span class="field-hint" id="s-ammo-hint">Choosing ammo from your list takes the rounds off its count.</span>
+        </label>
+        <label class="wide">Where
+          <input id="s-location" maxlength="60" list="range-locations" placeholder="e.g. County range">
+        </label>
+        <label class="wide">Notes
+          <input id="s-notes" maxlength="300" placeholder="Drills, groups, how it ran">
+        </label>
+      </div>
+      <div class="actions grab-actions">
+        <button type="button" class="danger-btn" id="s-delete" hidden>Delete</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary" id="s-save">Log trip</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add or edit a maintenance task -->
+  <dialog id="task-dialog" aria-labelledby="task-title">
+    <form id="task-form" autocomplete="off">
+      <h2 id="task-title">Add a Maintenance Task</h2>
+      <div class="grid form-grid">
+        <label class="wide">Firearm
+          <select id="t-firearm" required></select>
+        </label>
+        <label class="wide">Task
+          <input id="t-name" required maxlength="60" list="task-names" placeholder="e.g. Clean and lubricate">
+        </label>
+        <label>Every (rounds)
+          <input id="t-rounds" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 500">
+        </label>
+        <label>Or every (months)
+          <input id="t-months" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 6">
+        </label>
+        <label>Last done
+          <input id="t-last-date" type="date">
+        </label>
+        <label>At round count
+          <input id="t-last-rounds" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*">
+        </label>
+        <label class="wide">Notes
+          <input id="t-notes" maxlength="300" placeholder="Part numbers, torque specs, anything to remember">
+        </label>
+      </div>
+      <p class="hint" id="t-hint">Fill in rounds, months, or both. It’s due when the first one runs out. Last done starts as today and the current round count.</p>
+      <div class="actions grab-actions">
+        <button type="button" class="danger-btn" id="t-delete" hidden>Delete</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary" id="t-save">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Log maintenance (from a task's Done button, or on its own) -->
+  <dialog id="maint-dialog" aria-labelledby="maint-title">
+    <form id="maint-form" autocomplete="off">
+      <h2 id="maint-title">Log Maintenance</h2>
+      <div class="grid form-grid">
+        <label class="wide">Firearm
+          <select id="m-firearm" required></select>
+        </label>
+        <label class="wide">What was done
+          <select id="m-task"></select>
+          <input id="m-name" maxlength="60" list="task-names" placeholder="e.g. Replaced recoil spring" aria-label="What was done">
+        </label>
+        <label>Date
+          <input id="m-date" type="date" required>
+        </label>
+        <label>At round count
+          <input id="m-rounds" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*">
+        </label>
+        <label class="wide">Notes
+          <input id="m-notes" maxlength="300" placeholder="Anything worth remembering">
+        </label>
+      </div>
+      <fieldset class="parts-used" id="m-parts-wrap" hidden>
+        <legend>Spare parts used <span class="optional">(taken off your count)</span></legend>
+        <div id="m-parts"></div>
+      </fieldset>
+      <div class="actions grab-actions">
+        <button type="button" class="danger-btn" id="m-delete" hidden>Delete</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary" id="m-save">Log it</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add or edit a spare part -->
+  <dialog id="part-dialog" aria-labelledby="part-title">
+    <form id="part-form" autocomplete="off">
+      <h2 id="part-title">Add a Spare Part</h2>
+      <div class="grid form-grid">
+        <label class="wide">Part
+          <input id="p-name" required maxlength="60" list="part-names" placeholder="e.g. Recoil spring assembly">
+        </label>
+        <label class="wide">For
+          <select id="p-firearm"></select>
+        </label>
+        <label>Quantity
+          <input id="p-qty" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" required>
+        </label>
+        <label><span>Low-stock alert at <span class="optional">(optional)</span></span>
+          <input id="p-min" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 1">
+        </label>
+        <label><span>Part number <span class="optional">(optional)</span></span>
+          <input id="p-number" maxlength="40">
+        </label>
+        <label>Where it’s kept
+          <input id="p-location" maxlength="60" list="location-list" placeholder="e.g. Parts bin">
+        </label>
+        <label class="wide">Notes
+          <input id="p-notes" maxlength="300">
+        </label>
+      </div>
+      <div class="actions grab-actions">
+        <button type="button" class="danger-btn" id="p-delete" hidden>Delete</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary" id="p-save">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add or edit ammo -->
+  <dialog id="ammo-dialog" aria-labelledby="ammo-title">
+    <form id="ammo-form" autocomplete="off">
+      <h2 id="ammo-title">Add Ammo</h2>
+      <div class="grid form-grid">
+        <label>Caliber
+          <input id="a-caliber" required maxlength="40" list="caliber-list" placeholder="e.g. 9mm Luger">
+        </label>
+        <label>Load
+          <input id="a-name" maxlength="60" placeholder="e.g. Federal 124 gr FMJ">
+        </label>
+        <label>Rounds
+          <input id="a-qty" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" required>
+        </label>
+        <label><span>Low-stock alert at <span class="optional">(optional)</span></span>
+          <input id="a-min" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 200">
+        </label>
+        <label>Use
+          <select id="a-use">
+            <option value="">Any</option>
+            <option value="practice">Practice</option>
+            <option value="defense">Defense</option>
+            <option value="hunting">Hunting</option>
+            <option value="match">Match</option>
+          </select>
+        </label>
+        <label>Where it’s kept
+          <input id="a-location" maxlength="60" list="location-list" placeholder="e.g. Ammo can, garage">
+        </label>
+        <label class="wide">Notes
+          <input id="a-notes" maxlength="300">
+        </label>
+      </div>
+      <div class="actions grab-actions">
+        <button type="button" class="danger-btn" id="a-delete" hidden>Delete</button>
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary" id="a-save">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Shown once, when this browser has no saved data -->
+  <dialog id="welcome-dialog" aria-labelledby="welcome-title">
+    <div id="welcome-ask">
+      <h2 id="welcome-title">Welcome to Quartermaster</h2>
+      <p class="hint">Have you used Quartermaster before?</p>
+      <div class="tier-options welcome-choices">
+        <button type="button" class="tier-option" id="welcome-new">
+          <strong>I’m New Here</strong>
+          <span class="tier-title">Take a quick look at how it works.</span>
+        </button>
+        <button type="button" class="tier-option" id="welcome-returning">
+          <strong>I’ve Used It Before</strong>
+          <span class="tier-title">Bring back your data from a backup.</span>
+        </button>
+      </div>
+    </div>
+    <div id="welcome-back" hidden>
+      <h2>Welcome Back</h2>
+      <p class="settings-text">There’s no saved data in this browser. Quartermaster keeps your data only in the browser where you entered it, so it may have been cleared, or you may be on a different device or browser.</p>
+      <p class="settings-text">If you exported a backup, import it now to pick up where you left off.</p>
+      <div class="actions welcome-back-actions">
+        <label class="file-btn primary-file">Import backup
+          <input type="file" id="welcome-import" accept="application/json" hidden>
+        </label>
+        <button type="button" id="welcome-fresh">Start fresh</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Shown once, after the first firearm is added, in a browser tab only (see app/install.js) -->
+  <dialog id="install-dialog" class="install-dialog" aria-labelledby="install-title">
+    <h2 id="install-title">Install Quartermaster</h2>
+    <p class="settings-text">Add it to your home screen to open it like any other app, full screen and even with no connection.</p>
+    <div id="install-dialog-steps"></div>
+    <p class="hint">You can find this again in Settings, under About the App.</p>
+    <div class="actions install-actions">
+      <button type="button" id="install-later">Not now</button>
+      <button type="button" class="primary" id="install-dialog-btn" hidden>Install</button>
+    </div>
+  </dialog>
+
+  <!-- Shown at most once, a month after first use (see app/tip.js) -->
+  <dialog id="tip-dialog" class="tip-dialog" aria-labelledby="tip-title">
+    <h2 id="tip-title">Finding Quartermaster Useful?</h2>
+    <p class="settings-text">If it’s been helpful and you’d like to say thanks, you can leave a tip on Ko-fi. Even if you choose not to, this app will remain completely free, forever.</p>
+    <p class="hint">Completely optional, and this won’t pop up again. If you change your mind later, there’s a Ko-fi link in Settings, under Support the App.</p>
+    <div class="actions tip-actions">
+      <button type="button" id="tip-later">No thanks</button>
+      <a class="button-link primary" id="tip-link" href="#" target="_blank" rel="noopener">Leave a tip</a>
+    </div>
+  </dialog>
+
+  <datalist id="caliber-list"></datalist>
+  <datalist id="task-names"></datalist>
+  <datalist id="part-names"></datalist>
+  <datalist id="location-list"></datalist>
+  <datalist id="range-locations"></datalist>
+
+  <!-- Pure logic (also loaded by the tests), then the app itself, in this order -->
+  <script src="logic.js"></script>
+  <script src="icons.js"></script>
+  <script src="app/core.js"></script>
+  <script src="app/motion.js"></script>
+  <script src="app/nav.js"></script>
+  <script src="app/lists.js"></script>
+  <script src="app/overview.js"></script>
+  <script src="app/firearms.js"></script>
+  <script src="app/range.js"></script>
+  <script src="app/maintenance.js"></script>
+  <script src="app/supplies.js"></script>
+  <script src="app/print.js"></script>
+  <script src="app/render.js"></script>
+  <script src="app/forms.js"></script>
+  <script src="app/settings.js"></script>
+  <script src="app/backup.js"></script>
+  <script src="app/welcome.js"></script>
+  <script src="app/tip.js"></script>
+  <script src="app/contact.js"></script>
+  <script src="app/update.js"></script>
+  <script src="app/install.js"></script>
+  <script src="app/main.js"></script>
+</body>
+</html>
