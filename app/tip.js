@@ -37,9 +37,7 @@ function recordFirstOpened() {
 
 function tipIsDue(info, today = new Date()) {
   if (info.done || !info.firstOpened) return false;
-  const [y, m, d] = info.firstOpened.split('-').map(Number);
-  const due = addToDate(new Date(y, m - 1, d), { months: TIP_AFTER_MONTHS });
-  return toIsoDate(today) >= toIsoDate(due);
+  return toIsoDate(today) >= addMonths(info.firstOpened, TIP_AFTER_MONTHS);
 }
 
 // Waits for a quiet moment: not over another popup, not before setup is
