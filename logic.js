@@ -14,8 +14,8 @@
 const FIREARM_TYPES = [
   { id: 'handgun', name: 'Handgun', icon: 'handgun' },
   { id: 'rifle', name: 'Rifle', icon: 'rifle' },
-  { id: 'shotgun', name: 'Shotgun', icon: 'shotgun' },
-  { id: 'rimfire', name: 'Rimfire', icon: 'rimfire' },
+  { id: 'shotgun', name: 'Shotgun', icon: 'rifle' },
+  { id: 'rimfire', name: 'Rimfire', icon: 'rifle' },
   { id: 'other', name: 'Other', icon: 'crosshair' },
 ];
 

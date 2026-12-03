@@ -26,18 +26,10 @@ const ICONS = {
   // ----- Quartermaster -----
   crosshair: '<circle cx="12" cy="12" r="9"/><path d="M22 12h-5M7 12H2M12 7V2M12 22v-5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-  // Firearms are filled silhouettes, side on and pointing right, which
-  // read better than outlines at icon size.
-  // A pistol: slide, raked grip, and trigger guard.
-  handgun: '<g fill="currentColor" stroke="none"><path d="M3 6.5h16a1 1 0 0 1 1 1v3H3z"/><path d="M4.6 10.5h4.6l-2.1 8.2H2.6z"/><path d="M9 10.5h3.4v1.2a1.6 1.6 0 0 1-1.6 1.6H8.4l.2-1.1h1.9a.6.6 0 0 0 .6-.6v-.1H9z"/></g>',
-  // An AR-15, traced by eye from a reference silhouette: collapsible stock,
-  // buffer tube, receiver with rear sight, handguard with vertical grip,
-  // front sight, barrel with muzzle device, pistol grip, and magazine.
-  rifle: '<g fill="currentColor" stroke="none"><path d="M1 9.3h5v2.3l-4.3 1.9L1 13.2z"/><path d="M6 9.9h1.6v.9H6z"/><path d="M7.4 9.3h5.2v2.3H7.4z"/><path d="M8.6 8.3h.9v1h-.9z"/><path d="M12.4 9.4h6.4v1.6h-6.4z"/><path d="M17.3 9.4l.6-1.4h.6l.3 1.4z"/><path d="M18.6 9.9h3.6v.6h-3.6z"/><path d="M21.9 9.7h1.1v1h-1.1z"/><path d="M7.8 11.4h1.8l-1.3 3.2-1.7-.3z"/><path d="M10.1 11.4h2.5l.8 4.2-2.5.4z"/><path d="M13.6 11h1.1v2.7h-1.1z"/></g>',
-  // A traditional bolt-action rifle: one-piece wood stock, scope, bolt handle.
-  rimfire: '<g fill="currentColor" stroke="none"><path d="M1 10.4 7.5 11.2H18.5v1.7H10c-.9 0-1.4.5-1.7 1.4H7c-.3-.8-.9-1.1-1.9-.8L1 15.2z"/><path d="M8 9.6h4.2v2H8z"/><path d="M12 10h11v1.2H12z"/><rect x="7.4" y="6.8" width="7.6" height="1.9" rx=".95"/><path d="M9 8.6h1v1H9zM12.4 8.6h1v1h-1z"/><circle cx="12.8" cy="13.6" r="1.1"/></g><path d="M11 11.2l1.6 2.2" stroke-width="1.3"/>',
-  // A pump shotgun: wood stock, long barrel with the magazine tube under it, pump.
-  shotgun: '<g fill="currentColor" stroke="none"><path d="M1 10.4 7.5 11.2H11.5v1.7H10c-.9 0-1.4.5-1.7 1.4H7c-.3-.8-.9-1.1-1.9-.8L1 15.2z"/><path d="M8 9.6h4v2.4H8z"/><path d="M12 9.8h11v1.2H12z"/><path d="M12 11.4h9.5v.9H12z"/><path d="M13.5 11h5.2v2.6h-5.2z"/></g>',
+  // A pistol, side on: slide, grip, and trigger guard.
+  handgun: '<path d="M3 6h18v5H11.5l-1 2.5"/><path d="M8.5 11l-2.2 8H3l1.6-8"/><path d="M10.5 13.5a2 2 0 0 1-2.6.7"/><path d="M19 6V4.5"/>',
+  // A long gun, side on: stock, action, and barrel.
+  rifle: '<path d="M2 15.5 5 12h8l1-1.5h8"/><path d="M2 15.5V18h4l2.5-3.5H13"/><path d="M10 14.5l.5 2.5h2l-.5-2.5"/><path d="M15 10.5V9h3"/>',
   bullet: '<path d="M9 21V11c0-4 3-8 3-8s3 4 3 8v10z"/><path d="M9 15h6"/><path d="M8 21h8"/>',
   cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',

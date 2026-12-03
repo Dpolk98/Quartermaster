@@ -9,14 +9,15 @@ let openMenuKey = null;
 
 // actions: [{ act, label, sym?, danger? }]. facts: [[label, html], …]; empty
 // values are left out. `extra` is HTML after the facts (like a Done button).
-function row({ kind, id, title, href = '', badges = '', actions = [], facts = [], extra = '' }) {
+// `rowLink` makes the whole row open `href` when tapped (see the listener below).
+function row({ kind, id, title, href = '', rowLink = false, badges = '', actions = [], facts = [], extra = '' }) {
   const key = `${kind}:${id}`;
   const open = openMenuKey === key;
   const name = href ? `<a href="${href}">${escapeHtml(title)}</a>` : escapeHtml(title);
   const factHtml = facts.filter((f) => f && f[1] !== '' && f[1] !== null && f[1] !== undefined)
     .map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('');
   return `
-    <li class="item" data-kind="${kind}" data-id="${escapeHtml(id)}">
+    <li class="item${rowLink && href ? ' row-link' : ''}" data-kind="${kind}" data-id="${escapeHtml(id)}"${rowLink && href ? ` data-href="${href}"` : ''}>
       <div class="item-head">
         <div class="title">${name}${badges}</div>
         ${actions.length ? `
@@ -82,6 +83,16 @@ document.querySelector('main').addEventListener('click', (e) => {
   // The list was rebuilt; keep focus on the button that was tapped.
   const again = [...document.querySelectorAll(`.item[data-kind="${kind}"]`)].find((x) => x.dataset.id === id);
   again?.querySelector(`[data-act="${act}"]`)?.focus();
+});
+
+// A row with a link (a firearm on the Firearms page) opens it when tapped
+// anywhere, except on its own buttons and links. Keyboard users still reach
+// it through the title link.
+document.querySelector('main').addEventListener('click', (e) => {
+  const r = e.target.closest('.item.row-link');
+  if (!r || e.target.closest('a, button, input, select, textarea, .item-menu')) return;
+  if (openMenuKey) return; // this tap only closes the open menu
+  location.hash = r.dataset.href;
 });
 
 // Tapping anywhere outside an open menu, or pressing Escape, closes it.

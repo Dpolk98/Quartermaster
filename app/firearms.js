@@ -4,7 +4,7 @@ function firearmRow(fa) {
   const st = tasksByUrgency(state).filter((t) => t.task.firearmId === fa.id);
   const worst = st[0]?.status || 'ok';
   return row({
-    kind: 'firearm', id: fa.id, title: fa.name, href: `#/firearm/${fa.id}`,
+    kind: 'firearm', id: fa.id, title: fa.name, href: `#/firearm/${fa.id}`, rowLink: true,
     badges: worst === 'ok' ? '' : badge(worst, worst === 'due' ? 'Maintenance due' : 'Maintenance soon'),
     actions: [{ act: 'log', label: 'Log a range trip' }, EDIT, DELETE],
     facts: [
