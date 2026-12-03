@@ -1,0 +1,302 @@
+// Quartermaster: the app's data rules, with no page code, so the tests can load
+// this file in Node and call the same functions the page does.
+//
+// Saved data (see normalize) is one object:
+//   firearms:    [{ id, name, make, model, type, caliber, serial, acquired, baseRounds, price, location, notes, added }]
+//   sessions:    [{ id, firearmId, date, rounds, ammoId, malfunctions, location, notes }]   range trips
+//   tasks:       [{ id, firearmId, name, everyRounds, everyMonths, lastDate, lastRounds, notes }]
+//   maintenance: [{ id, firearmId, taskId, name, date, rounds, notes, partsUsed: [{ partId, qty }] }]
+//   parts:       [{ id, name, firearmId, quantity, min, number, location, notes }]
+//   ammo:        [{ id, caliber, name, quantity, min, use, location, notes }]
+//   defaults:    { everyRounds, everyMonths }   the cleaning task new firearms start with
+//   startedOn:   'YYYY-MM-DD'
+
+const FIREARM_TYPES = [
+  { id: 'handgun', name: 'Handgun', icon: 'handgun' },
+  { id: 'rifle', name: 'Rifle', icon: 'rifle' },
+  { id: 'shotgun', name: 'Shotgun', icon: 'rifle' },
+  { id: 'rimfire', name: 'Rimfire', icon: 'rifle' },
+  { id: 'other', name: 'Other', icon: 'crosshair' },
+];
+
+const DEFAULT_SCHEDULE = { everyRounds: 500, everyMonths: 6 };
+const CLEANING_TASK = 'Clean and lubricate';
+
+// A task counts as coming up once 80% of its rounds are used, or within
+// 30 days of its date.
+const SOON_FRACTION = 0.8;
+const SOON_DAYS = 30;
+
+// ---------- Dates ----------
+
+function toIsoDate(d) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function parseIsoDate(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+const isIsoDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+// Adds whole months, keeping the day where it can (Jan 31 + 1 month = Feb 28).
+function addMonths(iso, months) {
+  const d = parseIsoDate(iso);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + months);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return toIsoDate(d);
+}
+
+// Days from `today` until an ISO date. Negative means it's in the past.
+function daysUntil(iso, today = new Date()) {
+  if (!iso) return null;
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((parseIsoDate(iso) - t) / 86400000);
+}
+
+// ---------- Numbers ----------
+
+const toCount = (v) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+const toMoney = (v) => {
+  const n = Number(v);
+  return v === '' || v === null || v === undefined || !Number.isFinite(n) || n < 0 ? null : n;
+};
+const toOptionalCount = (v) => (v === '' || v === null || v === undefined || !(Number(v) > 0) ? null : toCount(v));
+
+// ---------- Round counts ----------
+
+// Rounds through a firearm: the count from before tracking plus every range
+// trip, or only the trips on or before `asOf` (YYYY-MM-DD) when given.
+function roundCount(data, firearmId, asOf = null) {
+  const fa = data.firearms.find((f) => f.id === firearmId);
+  if (!fa) return 0;
+  return (fa.baseRounds || 0) + data.sessions
+    .filter((s) => s.firearmId === firearmId && (!asOf || s.date <= asOf))
+    .reduce((sum, s) => sum + s.rounds, 0);
+}
+
+function totalRoundsFired(data) {
+  return data.firearms.reduce((sum, f) => sum + roundCount(data, f.id), 0);
+}
+
+// Rounds logged at the range in a given year.
+function roundsInYear(data, year) {
+  return data.sessions.filter((s) => s.date.startsWith(`${year}-`)).reduce((sum, s) => sum + s.rounds, 0);
+}
+
+// ---------- Maintenance ----------
+
+// Where a task stands:
+//   { status: 'due' | 'soon' | 'ok', roundsLeft, dueDate, daysLeft, progress }
+// roundsLeft is null for a task with no round interval, and dueDate for one
+// with no time interval. progress (0 to 1+) is the larger share used of the two.
+function taskStatus(task, data, today = new Date()) {
+  const current = roundCount(data, task.firearmId);
+  let status = 'ok';
+  let progress = 0;
+  let roundsLeft = null;
+  let dueDate = null;
+  let daysLeft = null;
+  if (task.everyRounds) {
+    const used = Math.max(0, current - (task.lastRounds || 0));
+    roundsLeft = task.everyRounds - used;
+    progress = Math.max(progress, used / task.everyRounds);
+    if (roundsLeft <= 0) status = 'due';
+    else if (used >= task.everyRounds * SOON_FRACTION) status = 'soon';
+  }
+  if (task.everyMonths && task.lastDate) {
+    dueDate = addMonths(task.lastDate, task.everyMonths);
+    daysLeft = daysUntil(dueDate, today);
+    const span = Math.max(1, daysUntil(dueDate, parseIsoDate(task.lastDate)));
+    progress = Math.max(progress, (span - daysLeft) / span);
+    if (daysLeft <= 0) status = 'due';
+    else if (daysLeft <= SOON_DAYS && status !== 'due') status = 'soon';
+  }
+  return { status, roundsLeft, dueDate, daysLeft, progress: Math.max(0, progress) };
+}
+
+const STATUS_RANK = { due: 0, soon: 1, ok: 2 };
+
+// Every task with its status, what's due first.
+function tasksByUrgency(data, today = new Date()) {
+  return data.tasks
+    .map((task) => ({ task, ...taskStatus(task, data, today) }))
+    .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || b.progress - a.progress);
+}
+
+// Marks a task done: its count starts again from `date` and `rounds`.
+// Only moves it forward, so logging an older job doesn't undo a newer one.
+function markTaskDone(task, date, rounds) {
+  if (!task.lastDate || date >= task.lastDate) {
+    task.lastDate = date;
+    task.lastRounds = rounds;
+  }
+}
+
+// ---------- Supplies ----------
+
+const isLow = (entry) => entry.min !== null && entry.min !== undefined && entry.quantity <= entry.min;
+
+// "9mm Luger", "9 mm luger" and "9MM LUGER" are the same caliber.
+const caliberKey = (s) => String(s || '').toLowerCase().replace(/[\s.]+/g, '');
+
+// Ammo on hand for a caliber, in rounds.
+function ammoFor(data, caliber) {
+  const key = caliberKey(caliber);
+  return key ? data.ammo.filter((a) => caliberKey(a.caliber) === key).reduce((n, a) => n + a.quantity, 0) : 0;
+}
+
+// ---------- Saved data ----------
+
+const str = (v, max = 300) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Date.now() + Math.random()));
+const idOf = (v) => (typeof v === 'string' && v ? v : newId());
+const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+
+// Fills in anything missing, so data from any version (or a backup) loads.
+// Entries pointing at a firearm that no longer exists are dropped, except
+// parts, which become general parts.
+function normalize(data = {}) {
+  const firearms = list(data.firearms).filter((f) => str(f.name)).map((f) => ({
+    id: idOf(f.id),
+    name: str(f.name, 60),
+    make: str(f.make, 60),
+    model: str(f.model, 60),
+    type: FIREARM_TYPES.some((t) => t.id === f.type) ? f.type : 'other',
+    caliber: str(f.caliber, 40),
+    serial: str(f.serial, 40),
+    acquired: isIsoDate(f.acquired) ? f.acquired : '',
+    baseRounds: toCount(f.baseRounds),
+    price: toMoney(f.price),
+    location: str(f.location, 60),
+    notes: str(f.notes),
+    added: isIsoDate(f.added) ? f.added : '',
+  }));
+  const ids = new Set(firearms.map((f) => f.id));
+  const ammo = list(data.ammo).filter((a) => str(a.caliber)).map((a) => ({
+    id: idOf(a.id),
+    caliber: str(a.caliber, 40),
+    name: str(a.name, 60),
+    quantity: toCount(a.quantity),
+    min: toOptionalCount(a.min),
+    use: ['practice', 'defense', 'hunting', 'match'].includes(a.use) ? a.use : '',
+    location: str(a.location, 60),
+    notes: str(a.notes),
+  }));
+  const ammoIds = new Set(ammo.map((a) => a.id));
+  const parts = list(data.parts).filter((p) => str(p.name)).map((p) => ({
+    id: idOf(p.id),
+    name: str(p.name, 60),
+    firearmId: ids.has(p.firearmId) ? p.firearmId : null,
+    quantity: toCount(p.quantity),
+    min: toOptionalCount(p.min),
+    number: str(p.number, 40),
+    location: str(p.location, 60),
+    notes: str(p.notes),
+  }));
+  const partIds = new Set(parts.map((p) => p.id));
+  const tasks = list(data.tasks).filter((t) => ids.has(t.firearmId) && str(t.name)).map((t) => ({
+    id: idOf(t.id),
+    firearmId: t.firearmId,
+    name: str(t.name, 60),
+    everyRounds: toOptionalCount(t.everyRounds),
+    everyMonths: toOptionalCount(t.everyMonths),
+    lastDate: isIsoDate(t.lastDate) ? t.lastDate : '',
+    lastRounds: toCount(t.lastRounds),
+    notes: str(t.notes),
+  }));
+  const taskIds = new Set(tasks.map((t) => t.id));
+  const sessions = list(data.sessions).filter((s) => ids.has(s.firearmId) && isIsoDate(s.date) && toCount(s.rounds)).map((s) => ({
+    id: idOf(s.id),
+    firearmId: s.firearmId,
+    date: s.date,
+    rounds: toCount(s.rounds),
+    ammoId: ammoIds.has(s.ammoId) ? s.ammoId : null,
+    malfunctions: toCount(s.malfunctions),
+    location: str(s.location, 60),
+    notes: str(s.notes),
+  }));
+  const maintenance = list(data.maintenance).filter((m) => ids.has(m.firearmId) && isIsoDate(m.date)).map((m) => ({
+    id: idOf(m.id),
+    firearmId: m.firearmId,
+    taskId: taskIds.has(m.taskId) ? m.taskId : null,
+    name: str(m.name, 60) || 'Maintenance',
+    date: m.date,
+    rounds: toCount(m.rounds),
+    notes: str(m.notes),
+    partsUsed: list(m.partsUsed).filter((u) => partIds.has(u.partId) && toCount(u.qty)).map((u) => ({ partId: u.partId, qty: toCount(u.qty) })),
+  }));
+  const d = data.defaults && typeof data.defaults === 'object' ? data.defaults : DEFAULT_SCHEDULE;
+  return {
+    firearms,
+    sessions,
+    tasks,
+    maintenance,
+    parts,
+    ammo,
+    defaults: { everyRounds: toOptionalCount(d.everyRounds), everyMonths: toOptionalCount(d.everyMonths) },
+    startedOn: isIsoDate(data.startedOn) ? data.startedOn : '',
+  };
+}
+
+// ---------- Checking a backup ----------
+// Returns a list of problems, each a sentence for the user; an empty list
+// means the file is fine. Nothing is replaced until it passes.
+
+const LISTS = ['firearms', 'sessions', 'tasks', 'maintenance', 'parts', 'ammo'];
+const LIST_NAMES = { firearms: 'firearms', sessions: 'range trips', tasks: 'maintenance tasks', maintenance: 'maintenance log', parts: 'spare parts', ammo: 'ammo' };
+const MAX_LISTED_PROBLEMS = 3;
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isNumberLike = (v) => v === undefined || v === '' || v === null || Number.isFinite(Number(v));
+
+function validateBackup(data) {
+  if (!isPlainObject(data) || !Array.isArray(data.firearms)) {
+    return ['It isn’t a Quartermaster backup (there’s no list of firearms in it).'];
+  }
+  const problems = [];
+  for (const key of LISTS) {
+    if (data[key] !== undefined && !Array.isArray(data[key])) problems.push(`Its ${LIST_NAMES[key]} are damaged.`);
+  }
+  if (problems.length) return problems;
+
+  const firearmIds = new Set();
+  const itemProblems = [];
+  data.firearms.forEach((f, n) => {
+    const label = isPlainObject(f) && str(f.name) ? `Firearm ${n + 1} (“${str(f.name)}”)` : `Firearm ${n + 1}`;
+    if (!isPlainObject(f)) { itemProblems.push(`${label} isn’t a firearm.`); return; }
+    if (!str(f.name)) itemProblems.push(`${label} has no name.`);
+    if (typeof f.id !== 'string' || !f.id) itemProblems.push(`${label} has a damaged id.`);
+    else if (firearmIds.has(f.id)) itemProblems.push(`${label} has the same id as an earlier firearm.`);
+    else firearmIds.add(f.id);
+    if (!isNumberLike(f.baseRounds)) itemProblems.push(`${label} has a round count that isn’t a number.`);
+  });
+  (data.sessions || []).forEach((s, n) => {
+    if (!isPlainObject(s)) { itemProblems.push(`Range trip ${n + 1} isn’t a range trip.`); return; }
+    if (!isIsoDate(s.date)) itemProblems.push(`Range trip ${n + 1} has a date that isn’t a date.`);
+    if (!isNumberLike(s.rounds)) itemProblems.push(`Range trip ${n + 1} has a round count that isn’t a number.`);
+  });
+  for (const key of ['parts', 'ammo']) {
+    (data[key] || []).forEach((p, n) => {
+      if (isPlainObject(p) && !isNumberLike(p.quantity)) itemProblems.push(`${key === 'parts' ? 'Part' : 'Ammo'} ${n + 1} has a quantity that isn’t a number.`);
+    });
+  }
+  problems.push(...itemProblems.slice(0, MAX_LISTED_PROBLEMS));
+  if (itemProblems.length > MAX_LISTED_PROBLEMS) problems.push(`…and ${itemProblems.length - MAX_LISTED_PROBLEMS} more problems.`);
+  return problems;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    FIREARM_TYPES, DEFAULT_SCHEDULE, CLEANING_TASK, toIsoDate, parseIsoDate, addMonths, daysUntil,
+    roundCount, totalRoundsFired, roundsInYear, taskStatus, tasksByUrgency, markTaskDone,
+    isLow, caliberKey, ammoFor, normalize, validateBackup,
+  };
+}

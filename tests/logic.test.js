@@ -1,0 +1,89 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../logic.js');
+
+const today = new Date(2026, 11, 3); // Dec 3, 2026
+
+function data(extra = {}) {
+  return L.normalize({
+    firearms: [{ id: 'g19', name: 'Carry pistol', caliber: '9mm Luger', baseRounds: 1000, type: 'handgun' }],
+    sessions: [
+      { id: 's1', firearmId: 'g19', date: '2026-10-01', rounds: 200 },
+      { id: 's2', firearmId: 'g19', date: '2026-11-15', rounds: 150 },
+    ],
+    ...extra,
+  });
+}
+
+test('round count adds the count from before tracking to every trip', () => {
+  const d = data();
+  assert.equal(L.roundCount(d, 'g19'), 1350);
+  assert.equal(L.roundCount(d, 'g19', '2026-10-31'), 1200);
+  assert.equal(L.totalRoundsFired(d), 1350);
+  assert.equal(L.roundsInYear(d, 2026), 350);
+});
+
+test('a task is due by rounds, coming up near the end, and on schedule before', () => {
+  const task = { id: 't', firearmId: 'g19', name: 'Clean', everyRounds: 500, lastDate: '2026-12-01' };
+  const d = data({ tasks: [{ ...task, lastRounds: 800 }] });
+  assert.equal(L.taskStatus(d.tasks[0], d, today).status, 'due'); // 550 of 500 used
+  assert.equal(L.taskStatus(d.tasks[0], d, today).roundsLeft, -50);
+  d.tasks[0].lastRounds = 900; // 450 of 500 used
+  assert.equal(L.taskStatus(d.tasks[0], d, today).status, 'soon');
+  d.tasks[0].lastRounds = 1300; // 50 of 500 used
+  assert.equal(L.taskStatus(d.tasks[0], d, today).status, 'ok');
+});
+
+test('a task is due by time when its months run out first', () => {
+  const d = data({ tasks: [{ id: 't', firearmId: 'g19', name: 'Clean', everyRounds: 5000, everyMonths: 6, lastDate: '2026-06-01', lastRounds: 1300 }] });
+  const st = L.taskStatus(d.tasks[0], d, today);
+  assert.equal(st.dueDate, '2026-12-01');
+  assert.equal(st.status, 'due');
+  d.tasks[0].lastDate = '2026-06-20';
+  assert.equal(L.taskStatus(d.tasks[0], d, today).status, 'soon');
+  d.tasks[0].lastDate = '2026-11-01';
+  assert.equal(L.taskStatus(d.tasks[0], d, today).status, 'ok');
+});
+
+test('marking a task done never moves it backwards', () => {
+  const task = { lastDate: '2026-11-01', lastRounds: 1200 };
+  L.markTaskDone(task, '2026-10-01', 1000);
+  assert.deepEqual(task, { lastDate: '2026-11-01', lastRounds: 1200 });
+  L.markTaskDone(task, '2026-12-01', 1350);
+  assert.deepEqual(task, { lastDate: '2026-12-01', lastRounds: 1350 });
+});
+
+test('addMonths keeps the day where it can', () => {
+  assert.equal(L.addMonths('2026-01-31', 1), '2026-02-28');
+  assert.equal(L.addMonths('2026-08-15', 6), '2027-02-15');
+});
+
+test('ammo totals match calibers written differently, and low stock uses the minimum', () => {
+  const d = data({ ammo: [
+    { id: 'a1', caliber: '9mm Luger', quantity: 300, min: 500 },
+    { id: 'a2', caliber: '9MM luger', quantity: 100 },
+    { id: 'a3', caliber: '.308 Winchester', quantity: 40, min: 20 },
+  ] });
+  assert.equal(L.ammoFor(d, '9 mm Luger'), 400);
+  assert.deepEqual(d.ammo.filter(L.isLow).map((a) => a.id), ['a1']);
+});
+
+test('normalize drops entries for missing firearms and keeps parts as general', () => {
+  const d = data({
+    sessions: [{ id: 'x', firearmId: 'gone', date: '2026-01-01', rounds: 5 }],
+    parts: [{ id: 'p', name: 'Spring', firearmId: 'gone', quantity: '2' }],
+  });
+  assert.equal(d.sessions.length, 0);
+  assert.equal(d.parts[0].firearmId, null);
+  assert.equal(d.parts[0].quantity, 2);
+});
+
+test('validateBackup accepts an export and turns away other files', () => {
+  assert.deepEqual(L.validateBackup(data()), []);
+  assert.match(L.validateBackup({ items: [] })[0], /isn’t a Quartermaster backup/);
+  const bad = { firearms: [{ id: 'a', name: 'One' }, { id: 'a', name: '' }], sessions: [{ date: 'soon', rounds: 'many' }] };
+  const problems = L.validateBackup(bad);
+  assert.ok(problems.some((p) => /same id/.test(p)));
+  assert.ok(problems.some((p) => /no name/.test(p)));
+  assert.ok(problems.length <= 4);
+});
