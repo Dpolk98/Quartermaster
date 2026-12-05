@@ -83,11 +83,49 @@ function closeDrawer({ restoreFocus = true } = {}) {
   if (restoreFocus) $('menu-btn').focus();
 }
 
+$('menu-btn').innerHTML = icon('sliders');
 $('menu-btn').addEventListener('click', openDrawer);
 $('menu-close').addEventListener('click', () => closeDrawer());
 $('scrim').addEventListener('click', () => closeDrawer());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDrawer();
+});
+
+// ---------- Bottom tab bar and the + sheet ----------
+
+for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
+
+// Home is lit on Home and on a firearm's page; the others on their own page.
+function renderTabbar(page) {
+  const on = page.firearmId ? 'overview' : page.slug === '' ? 'overview' : page.slug;
+  for (const t of document.querySelectorAll('#tabbar [data-tab-for]')) {
+    if (t.dataset.tabFor === on) t.setAttribute('aria-current', 'page');
+    else t.removeAttribute('aria-current');
+  }
+}
+
+$('add-btn').addEventListener('click', () => {
+  closeDrawer({ restoreFocus: false });
+  $('add-sheet').showModal();
+});
+$('add-sheet-close').addEventListener('click', () => $('add-sheet').close());
+// Tapping the dimmed page around the sheet closes it.
+$('add-sheet').addEventListener('click', (e) => { if (e.target === $('add-sheet')) $('add-sheet').close(); });
+$('add-sheet').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sheet]');
+  if (!b) return;
+  $('add-sheet').close();
+  const firearmId = currentPage().firearmId || null;
+  const kind = b.dataset.sheet;
+  if (kind !== 'ammo') { openForm(kind, null, { firearmId }); return; }
+  // Add ammo: rounds onto a load already on the list (opened right away when
+  // there's only one, or one that fits this firearm), or a new load.
+  if (!state.ammo.length) { openForm('ammo'); return; }
+  const fa = firearmId && firearmById(firearmId);
+  const fits = fa ? state.ammo.filter((a) => caliberKey(a.caliber) === caliberKey(fa.caliber)) : [];
+  const pick = state.ammo.length === 1 ? state.ammo[0] : fits.length === 1 ? fits[0] : null;
+  if (pick) goAddRounds(pick.id);
+  else location.hash = '#/ammo';
 });
 
 window.addEventListener('hashchange', () => {

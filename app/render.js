@@ -4,7 +4,6 @@
 // button is the same size as the page icon it replaces.
 function pageBack(page) {
   if (page.parent === 'settings') return { href: '#/settings', label: 'Back to Settings' };
-  if (page.parent === 'firearms') return { href: '#/firearms', label: 'Back to Firearms' };
   return null;
 }
 
@@ -13,21 +12,25 @@ const VIEWS = ['overview', 'firearms', 'firearm', 'range', 'maintenance', 'parts
 function render() {
   const page = currentPage();
   setThemeColor();
+  closeAdderOnPageChange(page);
 
   document.title = page.slug ? `${page.name} · ${APP_NAME}` : APP_NAME;
-  $('page-icon').innerHTML = icon(page.icon);
+  // A firearm's page draws its own heading; Home's is the app's name.
+  $('page-head').hidden = Boolean(page.firearmId);
+  $('page-icon').hidden = true;
   const back = pageBack(page);
-  $('page-icon').hidden = Boolean(back);
   $('page-back').hidden = !back;
   if (back) {
     $('page-back').href = back.href;
     $('page-back').setAttribute('aria-label', back.label);
   }
-  $('page-sub').hidden = !page.blurb;
-  $('page-title').textContent = page.name;
+  const home = page.slug === '';
+  $('page-title').textContent = home ? APP_NAME : page.name;
+  $('page-sub').hidden = home || !page.blurb;
   $('page-sub').textContent = page.blurb;
 
   renderNav(page);
+  renderTabbar(page);
 
   const view = page.slug === '' ? 'overview'
     : page.firearmId ? 'firearm'

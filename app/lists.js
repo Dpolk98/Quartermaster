@@ -10,28 +10,33 @@ let openMenuKey = null;
 // actions: [{ act, label, sym?, danger? }]. facts: [[label, html], …]; empty
 // values are left out. `extra` is HTML after the facts (like a Done button).
 // `rowLink` makes the whole row open `href` when tapped (see the listener below).
-function row({ kind, id, title, href = '', rowLink = false, badges = '', actions = [], facts = [], extra = '' }) {
-  const key = `${kind}:${id}`;
-  const open = openMenuKey === key;
+function row({ kind, id, title, href = '', rowLink = false, badges = '', actions = [], facts = [], extra = '', cls = '' }) {
   const name = href ? `<a href="${href}">${escapeHtml(title)}</a>` : escapeHtml(title);
   const factHtml = facts.filter((f) => f && f[1] !== '' && f[1] !== null && f[1] !== undefined)
     .map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('');
   return `
-    <li class="item${rowLink && href ? ' row-link' : ''}" data-kind="${kind}" data-id="${escapeHtml(id)}"${rowLink && href ? ` data-href="${href}"` : ''}>
+    <li class="item${rowLink && href ? ' row-link' : ''}${cls ? ` ${cls}` : ''}" data-kind="${kind}" data-id="${escapeHtml(id)}"${rowLink && href ? ` data-href="${href}"` : ''}>
       <div class="item-head">
         <div class="title">${name}${badges}</div>
-        ${actions.length ? `
+        ${itemMenu(kind, id, title, actions)}
+      </div>
+      ${factHtml ? `<dl class="facts">${factHtml}</dl>` : ''}
+      ${extra}
+    </li>`;
+}
+
+// The ⋯ button and its menu, for a row (or a card built like one).
+function itemMenu(kind, id, title, actions) {
+  if (!actions.length) return '';
+  const open = openMenuKey === `${kind}:${id}`;
+  return `
         <div class="item-menu">
           <button type="button" class="menu-btn" data-act="menu" aria-expanded="${open}"
             aria-controls="menu-${kind}-${escapeHtml(id)}" aria-label="Actions for ${escapeHtml(title)}">${icon('dots')}</button>
           <div class="menu" id="menu-${kind}-${escapeHtml(id)}" ${open ? '' : 'hidden'}>
             ${actions.map((a) => `<button type="button" data-act="${a.act}" ${a.danger ? 'class="danger"' : ''}>${a.sym ? `<span class="menu-sym" aria-hidden="true">${a.sym}</span>` : ''}${escapeHtml(a.label)}</button>`).join('')}
           </div>
-        </div>` : ''}
-      </div>
-      ${factHtml ? `<dl class="facts">${factHtml}</dl>` : ''}
-      ${extra}
-    </li>`;
+        </div>`;
 }
 
 const EDIT = { act: 'edit', label: 'Edit' };
@@ -53,6 +58,8 @@ function closeItemMenu({ focus = false } = {}) {
 // Each kind of row says what its actions do. Handlers return true when they
 // changed the data, so it's saved and redrawn.
 const ROW_ACTIONS = {};
+// Actions that leave an open ⋯ menu alone: steppers, and the ammo adder's controls.
+const KEEP_MENU = new Set(['inc', 'dec', 'add-step', 'add-less', 'add-more']);
 
 document.querySelector('main').addEventListener('click', (e) => {
   const btn = e.target.closest('.item [data-act]');
@@ -74,15 +81,19 @@ document.querySelector('main').addEventListener('click', (e) => {
     }
     return;
   }
-  // Everything but Use one / Add one closes the menu.
-  if (act !== 'inc' && act !== 'dec') closeItemMenu();
-  const changed = ROW_ACTIONS[kind]?.(act, id);
+  // Everything but steppers and the ammo adder closes the menu.
+  if (!KEEP_MENU.has(act)) closeItemMenu();
+  // A handler returns true when it changed the data (saved, then redrawn),
+  // or 'redraw' when only what's shown changed.
+  const changed = ROW_ACTIONS[kind]?.(act, id, btn);
   if (!changed) return;
-  saveState();
+  if (changed !== 'redraw') saveState();
   render();
-  // The list was rebuilt; keep focus on the button that was tapped.
+  // The list was rebuilt; keep focus on the button that was tapped (or, for
+  // a step chip, the same chip).
   const again = [...document.querySelectorAll(`.item[data-kind="${kind}"]`)].find((x) => x.dataset.id === id);
-  again?.querySelector(`[data-act="${act}"]`)?.focus();
+  const sel = btn.dataset.n ? `[data-act="${act}"][data-n="${btn.dataset.n}"]` : `[data-act="${act}"]`;
+  (again?.querySelector(`${sel}:not([hidden])`) || again?.querySelector('.add-qty'))?.focus();
 });
 
 // A row with a link (a firearm on the Firearms page) opens it when tapped

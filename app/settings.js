@@ -7,7 +7,7 @@
 // bar in light and dark mode.
 const THEME_KEY = 'quartermaster:theme';
 const THEMES = [
-  { id: 'default', name: 'Default', note: 'Calm greens on a warm, plain background.', status: ['#f6f5f1', '#141715'] },
+  { id: 'default', name: 'Default', note: 'Dark, compact panels with amber highlights, easy to read at a glance.', status: ['#111315', '#111315'] },
   { id: 'aero', name: 'Aero Glass', note: 'Glossy, see-through panels over a bright sky, like desktops of the late 2000s.', status: ['#bfe3fa', '#0b2233'] },
   { id: 'contrast', name: 'High Contrast', note: 'Black and white, bigger text, and heavy outlines. Easiest to read in bright sun.', status: ['#ffffff', '#000000'] },
   { id: 'night', name: 'Night Red', note: 'Dim red on black, which is gentler on your night vision in the dark.', status: ['#000000', '#000000'] },

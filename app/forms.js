@@ -57,7 +57,7 @@ function deleteFromForm(kind) {
   if (!ROW_ACTIONS[kind]('del', id)) return;
   const wasPage = currentPage().firearmId === id;
   commit();
-  if (wasPage) location.hash = '#/firearms';
+  if (wasPage) location.hash = '#/';
 }
 
 // ---------- Firearm ----------

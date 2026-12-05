@@ -148,6 +148,14 @@ const isLow = (entry) => entry.min !== null && entry.min !== undefined && entry.
 // "9mm Luger", "9 mm luger" and "9MM LUGER" are the same caliber.
 const caliberKey = (s) => String(s || '').toLowerCase().replace(/[\s.]+/g, '');
 
+// Adds rounds to an ammo entry (a new box or case). Ignores anything that
+// isn't a whole number above zero. Returns how many rounds were added.
+function addRounds(entry, rounds) {
+  const n = toCount(rounds);
+  entry.quantity = toCount(entry.quantity) + n;
+  return n;
+}
+
 // Ammo on hand for a caliber, in rounds.
 function ammoFor(data, caliber) {
   const key = caliberKey(caliber);
@@ -297,6 +305,6 @@ if (typeof module !== 'undefined') {
   module.exports = {
     FIREARM_TYPES, DEFAULT_SCHEDULE, CLEANING_TASK, toIsoDate, parseIsoDate, addMonths, daysUntil,
     roundCount, totalRoundsFired, roundsInYear, taskStatus, tasksByUrgency, markTaskDone,
-    isLow, caliberKey, ammoFor, normalize, validateBackup,
+    isLow, caliberKey, addRounds, ammoFor, normalize, validateBackup,
   };
 }
