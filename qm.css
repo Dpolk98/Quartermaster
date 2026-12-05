@@ -63,8 +63,13 @@ dialog form { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-beha
 .trip-gun-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-top: 8px; }
 .trip-gun-fields input, .trip-gun-fields select { width: 100%; }
 .trip-gun-fields .wide { grid-column: 1 / -1; }
-.add-gun { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; border-style: dashed; }
-.add-gun svg { width: 16px; height: 16px; }
+.add-gun {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 100%; min-height: 64px; padding: 8px; border: 2px dashed var(--border); border-radius: 10px;
+  background: transparent; color: var(--muted); font-size: .8rem;
+}
+.add-gun svg { width: 28px; height: 28px; color: var(--accent); }
+.add-gun:hover, .add-gun:focus-visible { border-color: var(--accent); color: var(--text); }
 .add-gun[hidden], .trip-gun [hidden] { display: none; }
 #m-task + #m-name { margin-top: 6px; }
 .parts-used { border: 1px solid var(--border); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 12px; }
