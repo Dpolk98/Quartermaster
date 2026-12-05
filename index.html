@@ -10,21 +10,14 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Quartermaster">
-  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#111315" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="qm.css">
   <!-- The theme chosen in Settings, applied before the page is drawn -->
   <script>try { var t = localStorage.getItem('quartermaster:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
-  <header class="top">
-    <button id="menu-btn" class="icon-btn" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    </button>
-    <a href="#/" class="brand">Quartermaster</a>
-  </header>
-
   <!-- Slide-out navigation -->
   <div id="scrim" class="scrim" hidden></div>
   <nav id="drawer" class="drawer" aria-label="Sections" inert>
@@ -38,24 +31,24 @@
   </nav>
 
   <main>
-    <div class="page-head">
+    <div class="page-head" id="page-head">
       <span class="page-icon" id="page-icon"></span>
       <a href="#/settings" class="page-back" id="page-back" aria-label="Back to Settings" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       </a>
-      <div>
-        <h1 id="page-title">Overview</h1>
+      <div class="page-head-text">
+        <h1 id="page-title">Quartermaster</h1>
         <p class="sub" id="page-sub"></p>
       </div>
+      <button id="menu-btn" class="icon-btn menu-open" aria-label="Open menu" aria-controls="drawer" aria-expanded="false"></button>
     </div>
 
-    <!-- ===== Overview ===== -->
+    <!-- ===== Overview (Home) ===== -->
     <div id="view-overview" class="view">
-      <section class="summary" aria-label="Summary">
-        <a class="stat stat-link" href="#/firearms"><span class="num" id="stat-firearms">0</span><span class="label">Firearms</span></a>
-        <a class="stat stat-link" href="#/range"><span class="num" id="stat-rounds">0</span><span class="label">Rounds Fired</span></a>
-        <a class="stat bad stat-link" href="#/maintenance"><span class="num" id="stat-due">0</span><span class="label">Maintenance Due</span></a>
-        <a class="stat warn stat-link" href="#/parts" id="stat-low-link"><span class="num" id="stat-low">0</span><span class="label">Low Stock</span></a>
+      <section class="kpis" aria-label="Summary">
+        <a class="stat kpi" href="#/range"><span class="kpi-num" id="stat-rounds">0</span><span class="kpi-label">Rounds fired</span></a>
+        <a class="stat kpi" href="#/maintenance" id="stat-service-link"><span class="kpi-num" id="stat-service">0</span><span class="kpi-label" id="stat-service-label">Service soon</span></a>
+        <a class="stat kpi" href="#/ammo" id="stat-low-link"><span class="kpi-num" id="stat-low">0</span><span class="kpi-label">Low stock</span></a>
       </section>
 
       <section class="card backup-reminder" id="backup-reminder" aria-labelledby="backup-reminder-title" hidden>
@@ -67,22 +60,8 @@
         </div>
       </section>
 
-      <section class="card quick-card">
-        <h2>Back From the Range?</h2>
-        <p class="mindset">Log how many rounds you fired, and each firearm’s count and maintenance schedule update on their own.</p>
-        <div class="data-tools">
-          <button type="button" class="primary" data-open="session">Log a range trip</button>
-          <button type="button" data-open="firearm">Add a firearm</button>
-        </div>
-      </section>
-
-      <section class="card attention-card" id="attention-card" hidden>
-        <h2>Needs Attention</h2>
-        <ul class="items" id="attention-list"></ul>
-      </section>
-
-      <h2 class="section-title" id="overview-firearms-title">Your Firearms</h2>
-      <section class="cat-grid" id="firearm-grid" aria-labelledby="overview-firearms-title"></section>
+      <h2 class="sec-head" id="armory-title"><span>Armory</span><span id="armory-count"></span></h2>
+      <div class="gun-list" id="firearm-grid" aria-labelledby="armory-title"></div>
     </div>
 
     <!-- ===== Firearms ===== -->
@@ -102,46 +81,74 @@
 
     <!-- ===== One firearm ===== -->
     <div id="view-firearm" class="view" hidden>
-      <section class="card firearm-panel">
-        <div class="water-big"><span id="fa-rounds">0</span><span class="goal">rounds</span></div>
-        <span class="label" id="fa-rounds-label">fired, including any from before you started tracking</span>
-        <dl class="facts" id="fa-facts"></dl>
-        <div class="data-tools fa-tools">
-          <button type="button" class="primary" id="fa-log">Log a range trip</button>
-          <button type="button" id="fa-edit">Edit</button>
+      <div class="fa-top">
+        <a class="fa-back" href="#/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Home</a>
+      </div>
+      <div class="fa-title">
+        <span class="fa-type-icon" id="fa-icon"></span>
+        <div class="fa-title-text">
+          <h1 id="fa-heading"></h1>
+          <p id="fa-sub"></p>
         </div>
+        <button type="button" class="icon-btn fa-info-btn" id="fa-info" aria-label="Firearm details" aria-haspopup="dialog"></button>
+      </div>
+
+      <section class="card fa-counter" aria-label="Round count">
+        <div><span class="big-num" id="fa-rounds">0</span><span class="kpi-label">Rounds fired</span></div>
+        <p class="fa-split" id="fa-rounds-split"></p>
       </section>
 
-      <section class="card">
-        <div class="card-head">
-          <h2>Maintenance Schedule</h2>
-          <button type="button" class="link-btn" id="fa-add-task">Add a task</button>
-        </div>
-        <ul class="items" id="fa-tasks"></ul>
-        <p class="empty" id="fa-tasks-empty" hidden>No maintenance scheduled yet. Add a task, like cleaning every few hundred rounds, or check your owner’s manual for what it recommends.</p>
-        <div class="data-tools fa-tools">
-          <button type="button" id="fa-log-maint">Log maintenance</button>
-        </div>
-      </section>
+      <div class="fa-actions">
+        <button type="button" class="primary" id="fa-log"></button>
+        <button type="button" id="fa-log-maint"></button>
+      </div>
 
-      <section class="card">
-        <div class="card-head">
-          <h2>Spare Parts and Ammo</h2>
-          <a class="link-btn" href="#/parts">All parts</a>
-        </div>
-        <ul class="items" id="fa-parts"></ul>
-        <p class="empty" id="fa-parts-empty" hidden>No spare parts set aside for this firearm yet.</p>
-        <p class="hint" id="fa-ammo"></p>
-        <div class="data-tools fa-tools">
-          <button type="button" id="fa-add-part">Add a spare part</button>
-        </div>
-      </section>
+      <div class="seg-tabs" role="tablist" aria-label="Firearm sections" id="fa-tabs">
+        <button type="button" role="tab" data-tab="overview" id="fa-tab-overview" aria-controls="fa-panel-overview">Overview</button>
+        <button type="button" role="tab" data-tab="service" id="fa-tab-service" aria-controls="fa-panel-service">Service<span class="tab-dot" id="fa-service-dot" hidden></span></button>
+        <button type="button" role="tab" data-tab="parts" id="fa-tab-parts" aria-controls="fa-panel-parts">Parts</button>
+        <button type="button" role="tab" data-tab="log" id="fa-tab-log" aria-controls="fa-panel-log">Log</button>
+      </div>
 
-      <section class="card">
-        <h2>History</h2>
-        <ul class="items" id="fa-history"></ul>
-        <p class="empty" id="fa-history-empty" hidden>Range trips and maintenance for this firearm will show here.</p>
-      </section>
+      <div role="tabpanel" id="fa-panel-overview" aria-labelledby="fa-tab-overview" data-panel="overview">
+        <section class="card">
+          <div class="card-head mini-head"><h2>Next up</h2><button type="button" class="link-btn" data-goto-tab="service">Service ›</button></div>
+          <div id="fa-next"></div>
+        </section>
+        <section class="card">
+          <div class="card-head mini-head"><h2 id="fa-ammo-title">Ammo on hand</h2><a class="link-btn" href="#/ammo">Ammo ›</a></div>
+          <ul class="items" id="fa-ammo"></ul>
+          <p class="empty" id="fa-ammo-empty" hidden></p>
+        </section>
+        <section class="card" id="fa-last-card">
+          <div class="card-head mini-head"><h2>Last range trip</h2><button type="button" class="link-btn" data-goto-tab="log">Log ›</button></div>
+          <ul class="items" id="fa-last"></ul>
+        </section>
+      </div>
+
+      <div role="tabpanel" id="fa-panel-service" aria-labelledby="fa-tab-service" data-panel="service" hidden>
+        <section class="card">
+          <ul class="items" id="fa-tasks"></ul>
+          <p class="empty" id="fa-tasks-empty" hidden>No service scheduled yet. Add a task, like cleaning every few hundred rounds, or check your owner’s manual for what it recommends.</p>
+        </section>
+        <button type="button" class="add-row" id="fa-add-task">+ Add a service task</button>
+      </div>
+
+      <div role="tabpanel" id="fa-panel-parts" aria-labelledby="fa-tab-parts" data-panel="parts" hidden>
+        <section class="card">
+          <div class="card-head mini-head"><h2>Set aside for this firearm</h2><a class="link-btn" href="#/parts">All parts ›</a></div>
+          <ul class="items" id="fa-parts"></ul>
+          <p class="empty" id="fa-parts-empty" hidden>No spare parts set aside for this firearm yet.</p>
+        </section>
+        <button type="button" class="add-row" id="fa-add-part">+ Add a spare part</button>
+      </div>
+
+      <div role="tabpanel" id="fa-panel-log" aria-labelledby="fa-tab-log" data-panel="log" hidden>
+        <section class="card">
+          <ul class="items timeline" id="fa-history"></ul>
+          <p class="empty" id="fa-history-empty" hidden>Range trips and service for this firearm will show here.</p>
+        </section>
+      </div>
     </div>
 
     <!-- ===== Range log ===== -->
@@ -171,7 +178,7 @@
           <h2>Schedule</h2>
           <div class="filters">
             <button type="button" data-open="task">Add a task</button>
-            <button type="button" class="primary" data-open="maint">Log maintenance</button>
+            <button type="button" class="primary" data-open="maint">Log service</button>
           </div>
         </div>
         <p class="hint">Sorted with what’s due first. A task is due once either its round count or its time runs out, whichever comes first.</p>
@@ -203,18 +210,12 @@
 
     <!-- ===== Ammunition ===== -->
     <div id="view-ammo" class="view" hidden>
-      <section class="card">
-        <div class="list-head">
-          <h2>Ammo on Hand</h2>
-          <div class="filters">
-            <button type="button" class="primary" data-open="ammo">Add ammo</button>
-          </div>
-        </div>
-        <p class="hint">Counts are in rounds. When you log a range trip with ammo from this list, the rounds fired come off its count.</p>
-        <div id="ammo-totals"></div>
-        <div id="ammo-list"></div>
-        <p class="empty" id="ammo-empty" hidden></p>
-      </section>
+      <div class="page-tools">
+        <p class="hint">Tap + to add rounds. Range trips that use ammo from this list take their rounds off its count.</p>
+        <button type="button" class="primary" data-open="ammo">New ammo</button>
+      </div>
+      <div id="ammo-list"></div>
+      <p class="empty card" id="ammo-empty" hidden></p>
     </div>
 
     <!-- ===== Settings ===== -->
@@ -357,6 +358,38 @@
       </div>
     </div>
   </main>
+
+  <!-- Bottom tab bar, with the + button for every kind of entry (app/nav.js) -->
+  <nav class="tabbar" id="tabbar" aria-label="Main">
+    <a class="tab" href="#/" data-tab-for="overview"><span data-icon="home"></span>Home</a>
+    <a class="tab" href="#/range" data-tab-for="range"><span data-icon="target"></span>Range</a>
+    <button type="button" class="tab-add" id="add-btn" aria-label="Add an entry" aria-haspopup="dialog"><span data-icon="plus"></span></button>
+    <a class="tab" href="#/ammo" data-tab-for="ammo"><span data-icon="bullet"></span>Ammo</a>
+    <a class="tab" href="#/maintenance" data-tab-for="maintenance"><span data-icon="wrench"></span>Service</a>
+  </nav>
+
+  <dialog id="add-sheet" class="sheet" aria-labelledby="add-sheet-title">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <h2 id="add-sheet-title">Add an entry</h2>
+    <div class="sheet-acts">
+      <button type="button" class="sheet-act big" data-sheet="session"><span data-icon="target"></span><span><strong>Log a range trip</strong><small>Rounds, ammo, malfunctions</small></span></button>
+      <button type="button" class="sheet-act" data-sheet="ammo"><span data-icon="bullet"></span><strong>Add ammo</strong><small>Rounds to a box you track</small></button>
+      <button type="button" class="sheet-act" data-sheet="maint"><span data-icon="wrench"></span><strong>Log service</strong><small>Clean, replace, inspect</small></button>
+      <button type="button" class="sheet-act" data-sheet="part"><span data-icon="package"></span><strong>Add a part</strong><small>Spares on hand</small></button>
+      <button type="button" class="sheet-act" data-sheet="firearm"><span data-icon="crosshair"></span><strong>Add a firearm</strong><small>New to the armory</small></button>
+    </div>
+    <button type="button" class="sheet-cancel" id="add-sheet-close">Cancel</button>
+  </dialog>
+
+  <!-- One firearm's details, from the (i) button on its page -->
+  <dialog id="fa-info-dialog" aria-labelledby="fa-info-title">
+    <h2 id="fa-info-title">Details</h2>
+    <dl class="facts info-facts" id="fa-facts"></dl>
+    <div class="actions grab-actions">
+      <button type="button" id="fa-edit">Edit</button>
+      <button type="button" class="primary" id="fa-info-close">Close</button>
+    </div>
+  </dialog>
 
   <section class="card update-bar" id="update-bar" role="status" aria-labelledby="update-bar-title" hidden>
     <h2 id="update-bar-title">A New Version Is Ready</h2>
@@ -613,22 +646,6 @@
         <button type="button" class="danger-btn" id="a-delete" hidden>Delete</button>
         <button type="button" data-close>Cancel</button>
         <button type="submit" class="primary" id="a-save">Add</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- Add rounds to ammo already on the list -->
-  <dialog id="restock-dialog" class="restock-dialog" aria-labelledby="restock-title">
-    <form id="restock-form" autocomplete="off">
-      <h2 id="restock-title">Add Rounds</h2>
-      <label>Rounds to add
-        <input id="restock-qty" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 50">
-      </label>
-      <div class="step-chips" id="restock-steps" role="group" aria-label="Quick amounts"></div>
-      <p class="hint restock-total" id="restock-total" aria-live="polite"></p>
-      <div class="actions grab-actions">
-        <button type="button" data-close>Cancel</button>
-        <button type="submit" class="primary" id="restock-save">Add</button>
       </div>
     </form>
   </dialog>

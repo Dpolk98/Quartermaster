@@ -15,18 +15,22 @@ After the first firearm is added, a one-time popup explains how to install the a
 
 ## Pages
 
-The ☰ menu in the top left opens these pages. Each one has its own link, such as `#/range`.
+A tab bar along the bottom reaches **Home**, **Range**, **Ammo**, and **Service**, with a **+** button in the middle for every kind of entry: log a range trip, add ammo (rounds onto a load you track, or a new load), log service, add a part, or add a firearm. The button at the top right of each page opens the full menu, which also has Firearms, Spare Parts, Settings, and Print Summary. Each page has its own link, such as `#/range`.
 
-- **Overview**: four tiles (firearms, rounds fired, maintenance due, low stock), the backup reminder, **Log a range trip** and **Add a firearm**, a **Needs Attention** list (maintenance due or coming up, and parts or ammo at or below their minimum), and a card per firearm with its round count and a bar for its most urgent task.
-- **Armory**
-  - **Firearms**: every firearm, searchable. Each opens its own page (`#/firearm/<id>`) with its round count, details, maintenance schedule, spare parts set aside for it, ammo on hand in its caliber, and a history of range trips and maintenance.
-  - **Range Log**: every range trip (date, firearm, rounds, ammo used, malfunctions, where, notes), filterable by firearm, with rounds this year, trips, and malfunctions at the top.
-  - **Maintenance**: every task across all firearms, due first, and the maintenance log.
-- **Supplies**
-  - **Spare Parts**: grouped by firearm, then general parts. **Use one** and **Add one** in each part's ⋯ menu.
-  - **Ammunition**: grouped by caliber, with the total and the firearms that use it.
+- **Home**: rounds fired, service due or coming up, and low stock across the top; the backup reminder when it's time; then every firearm with its round count and a ring that fills toward its next service (green, amber when coming up, red when due).
+- **A firearm's page** (`#/firearm/<id>`): its name, with an **(i)** button at the top right for its details (serial number, acquired, price, where it's kept, notes) and **Edit**. Then its round count, **Log range trip** and **Log service**, and four tabs:
+  - **Overview**: the next service, the ammo on hand in its caliber (with + to add rounds), and the last range trip.
+  - **Service**: its tasks, due first, each with a bar and **Mark done**.
+  - **Parts**: spare parts set aside for it, with − and + on each.
+  - **Log**: range trips and service on one timeline, by year.
+- **Range**: every range trip, filterable by firearm, with rounds this year, trips, and malfunctions at the top.
+- **Ammo**: a card per caliber with the total, a bar against the low-stock alert, and a line per load. **+** on a line adds rounds right there: type an amount or tap +50, +100, +500, or +1,000 (taps add up), and see the new total before saving.
+- **Service**: every task across all firearms, due first, and the service log.
+- **Spare Parts** (from the menu): grouped by firearm, then general parts, with − and + on each.
 - **Settings**: Maintenance Defaults, Theme, Backup, About the App (install steps, update check), Contact the Developer, and Support the App (Ko-fi).
 - **Print Summary**: firearms, maintenance, parts, and ammo as a plain document for paper or a PDF. Serial numbers and purchase prices are left off unless ticked.
+
+Numbers, bars, and rings are always drawn as one unbroken piece, never split into segments or digit tiles.
 
 ## How the numbers work
 
@@ -39,7 +43,7 @@ The ☰ menu in the top left opens these pages. Each one has its own link, such 
 
 ## Shared with Prep Tracker
 
-`styles.css`, `fonts/`, and `app/motion.js` are copied from Prep Tracker unchanged, so all eight themes (Default, Aero Glass, High Contrast, Night Red, Field Manual, Terminal, Paper, Pastel) and their animations work here too. Quartermaster's own styles are in `qm.css`. The tip invite (`app/tip.js`), Contact the Developer (`app/contact.js`, the same Web3Forms key), update checks (`app/update.js`, `sw.js`), and install prompt (`app/install.js`) are adapted from Prep Tracker with the app's name and storage keys changed.
+`styles.css`, `fonts/`, and `app/motion.js` are copied from Prep Tracker unchanged, so Aero Glass, High Contrast, Night Red, Field Manual, Terminal, Paper, and Pastel and their animations work here too. Quartermaster's own styles are in `qm.css`, including its own **Default** theme: dark, compact panels with amber highlights, condensed numbers, and small mono details. It applies whenever no other theme is chosen (`:root:not([data-theme])`), so it doesn't change `styles.css`. The tip invite (`app/tip.js`), Contact the Developer (`app/contact.js`, the same Web3Forms key), update checks (`app/update.js`, `sw.js`), and install prompt (`app/install.js`) are adapted from Prep Tracker with the app's name and storage keys changed.
 
 ## Running it
 

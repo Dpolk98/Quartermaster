@@ -1,60 +1,80 @@
-// ---------- Rendering: Overview ----------
+// ---------- Rendering: Home ----------
+// Three numbers across the top (rounds fired, service due or coming up, low
+// stock), the backup reminder when it's time, then every firearm with its
+// round count and a ring that fills toward its next service.
 
 function renderOverview() {
   const tasks = tasksByUrgency(state);
-  const due = tasks.filter((t) => t.status === 'due');
-  const soon = tasks.filter((t) => t.status === 'soon');
+  const due = tasks.filter((t) => t.status === 'due').length;
+  const soon = tasks.filter((t) => t.status === 'soon').length;
   const low = lowStock();
 
-  $('stat-firearms').textContent = num.format(state.firearms.length);
   $('stat-rounds').textContent = num.format(totalRoundsFired(state));
-  $('stat-due').textContent = num.format(due.length);
+  $('stat-service').textContent = num.format(due + soon);
+  $('stat-service').className = `kpi-num ${due ? 'bad' : soon ? 'warn' : ''}`;
+  $('stat-service-label').textContent = due ? 'Service due' : 'Service soon';
   $('stat-low').textContent = num.format(low.length);
-  // Low stock goes to whichever page has something low (parts first).
-  $('stat-low-link').href = low.length && low.every((l) => l.kind === 'ammo') ? '#/ammo' : '#/parts';
+  $('stat-low').className = `kpi-num ${low.length ? 'bad' : ''}`;
+  // Low stock goes to whichever page has something low (ammo first).
+  $('stat-low-link').href = low.length && low.every((l) => l.kind === 'part') ? '#/parts' : '#/ammo';
 
   renderBackupReminder();
 
-  // What's due or coming up, then anything running low.
-  const attention = [
-    ...[...due, ...soon].map(({ task, ...st }) => row({
-      kind: 'task', id: task.id, title: `${task.name}: ${firearmName(task.firearmId)}`,
-      href: `#/firearm/${task.firearmId}`, badges: badge(st.status),
-      facts: [['When', escapeHtml(taskWhen(task, st))]],
-      extra: doneButton(task),
-    })),
-    ...low.map(({ kind, entry }) => row({
-      kind, id: entry.id, title: kind === 'ammo' ? ammoLabel(entry) : entry.name,
-      href: kind === 'ammo' ? '#/ammo' : '#/parts', badges: badge('soon', 'Low stock'),
-      facts: [['On hand', `${num.format(entry.quantity)}${kind === 'ammo' ? ' rounds' : ''} (alert at ${num.format(entry.min)})`]],
-    })),
-  ];
-  $('attention-card').hidden = !attention.length;
-  $('attention-list').innerHTML = attention.join('');
-
-  // One card per firearm, with its round count and how close its next task is.
-  $('overview-firearms-title').hidden = !state.firearms.length;
+  $('armory-count').textContent = state.firearms.length ? num.format(state.firearms.length) : '';
   $('firearm-grid').innerHTML = state.firearms.length
-    ? state.firearms.map((fa) => {
-      const mine = tasks.filter((t) => t.task.firearmId === fa.id);
-      const next = mine[0];
-      const badges = [
-        mine.some((t) => t.status === 'due') && '<span class="badge expired">Maintenance due</span>',
-        !mine.some((t) => t.status === 'due') && mine.some((t) => t.status === 'soon') && '<span class="badge soon">Maintenance soon</span>',
-      ].filter(Boolean).join('');
-      return `
-        <a class="cat-card" href="#/firearm/${fa.id}">
-          <span class="cat-icon">${icon(typeOf(fa).icon)}</span>
-          <span class="cat-name">${escapeHtml(fa.name)}</span>
-          <span class="cat-meta">${escapeHtml([plural(rounds(fa.id), 'round'), fa.caliber].filter(Boolean).join(' · '))}</span>
-          ${badges ? `<span class="cat-badges">${badges}</span>` : ''}
-          ${next ? `<span class="mini-bar ${next.status}" title="${escapeHtml(next.task.name)}: ${escapeHtml(taskWhen(next.task, next))}"><span style="width:${Math.min(100, Math.round(next.progress * 100))}%"></span></span>` : ''}
-        </a>`;
-    }).join('')
+    ? state.firearms.map((fa) => gunCard(fa, tasks.filter((t) => t.task.firearmId === fa.id)[0])).join('')
     : `<div class="card empty-card">
-        <p class="settings-text">No firearms yet. Add your first one to start tracking its round count and maintenance.</p>
+        <p class="settings-text">No firearms yet. Add your first one to start tracking its round count and service.</p>
         <button type="button" class="primary" data-open="firearm">Add a firearm</button>
       </div>`;
+}
+
+// A firearm on Home: the service ring (with its type icon inside), name,
+// caliber and model, its next service, and the round count.
+function gunCard(fa, next) {
+  const sub = [fa.caliber, [fa.make, fa.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  return `
+    <a class="cat-card gun" href="#/firearm/${fa.id}">
+      ${serviceRing(next, typeOf(fa).icon)}
+      <span class="gun-meta">
+        <span class="gun-name">${escapeHtml(fa.name)}</span>
+        ${sub ? `<span class="gun-sub">${escapeHtml(sub)}</span>` : ''}
+        <span class="gun-next ${next ? next.status : 'none'}">${escapeHtml(next ? nextShort(next) : 'No service scheduled')}</span>
+      </span>
+      <span class="gun-count"><span class="gun-num">${num.format(rounds(fa.id))}</span><span class="kpi-label">rounds</span></span>
+    </a>`;
+}
+
+// One unbroken ring: how much of the next task's interval has been used.
+function serviceRing(next, iconName) {
+  const C = 2 * Math.PI * 25;
+  const used = next ? Math.min(1, Math.max(0, next.progress)) : 0;
+  return `
+    <span class="ring ${next ? next.status : 'none'}" aria-hidden="true">
+      <svg viewBox="0 0 58 58"><circle class="ring-track" cx="29" cy="29" r="25"/>${used > 0 ? `<circle class="ring-fill" cx="29" cy="29" r="25" stroke-dasharray="${(used * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 29 29)"/>` : ''}</svg>
+      <span class="ring-icon">${icon(iconName)}</span>
+    </span>`;
+}
+
+// When a task's next service is, in a few words: "in 50 rds", "by Apr 2027",
+// "due now", or "120 rds past due". Whichever runs out first (rounds or
+// time) is the one shown.
+function nextWhen({ task, status, roundsLeft, dueDate, daysLeft }) {
+  const roundsShare = roundsLeft !== null ? roundsLeft / task.everyRounds : Infinity;
+  const timeShare = dueDate ? daysLeft / (task.everyMonths * 30.4) : Infinity;
+  if (roundsShare === Infinity && timeShare === Infinity) return '';
+  if (status === 'due') return roundsShare <= timeShare && roundsLeft < 0 ? `${num.format(-roundsLeft)} rds past due` : 'due now';
+  if (roundsShare <= timeShare) return `in ${num.format(roundsLeft)} rds`;
+  return `by ${parseIsoDate(dueDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`;
+}
+
+// "Clean in 50 rds", "Clean due", "Replace recoil spring: 120 rds past due".
+function nextShort(st) {
+  const name = st.task.name === CLEANING_TASK ? 'Clean' : st.task.name;
+  const when = nextWhen(st);
+  if (!when) return name;
+  if (when === 'due now') return `${name} due`;
+  return when.endsWith('past due') ? `${name}: ${when}` : `${name} ${when}`;
 }
 
 // The Done button under a task: logs it as done today, at today's count.

@@ -51,14 +51,82 @@ ROW_ACTIONS.firearm = (act, id) => {
 };
 
 // ---------- One firearm ----------
+// Its name with an (i) button for the details, the round count, the two
+// most-used actions, then four tabs: Overview, Service, Parts, and Log.
+
+const FA_TABS = ['overview', 'service', 'parts', 'log'];
+let faTab = 'overview';
+let faTabFor = null; // the firearm the chosen tab belongs to
 
 function renderFirearm(page) {
   const fa = firearmById(page.firearmId);
-  $('fa-rounds').textContent = num.format(rounds(fa.id));
-  const tracked = rounds(fa.id) - fa.baseRounds;
-  $('fa-rounds-label').textContent = fa.baseRounds
-    ? `fired: ${num.format(fa.baseRounds)} before tracking, ${num.format(tracked)} logged since`
-    : 'fired, from your range log';
+  if (faTabFor !== fa.id) { faTab = 'overview'; faTabFor = fa.id; }
+
+  $('fa-icon').innerHTML = icon(typeOf(fa).icon);
+  $('fa-heading').textContent = fa.name;
+  $('fa-sub').textContent = [typeOf(fa).name, fa.caliber, [fa.make, fa.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+
+  const total = rounds(fa.id);
+  $('fa-rounds').textContent = num.format(total);
+  $('fa-rounds-split').innerHTML = fa.baseRounds
+    ? `<strong>${num.format(fa.baseRounds)}</strong> before tracking<br><strong>${num.format(total - fa.baseRounds)}</strong> logged since`
+    : 'from your range log';
+
+  const tasks = tasksByUrgency(state).filter((t) => t.task.firearmId === fa.id);
+  $('fa-service-dot').hidden = !tasks.some((t) => t.status !== 'ok');
+  $('fa-service-dot').className = `tab-dot ${tasks.some((t) => t.status === 'due') ? 'due' : 'soon'}`;
+  for (const t of FA_TABS) {
+    const on = t === faTab;
+    $(`fa-tab-${t}`).setAttribute('aria-selected', String(on));
+    $(`fa-tab-${t}`).tabIndex = on ? 0 : -1;
+    $(`fa-panel-${t}`).hidden = !on;
+  }
+
+  // Overview: what's due next, ammo in its caliber, and the last range trip.
+  const next = tasks[0];
+  $('fa-next').innerHTML = next
+    ? `<div class="next-row"><span class="next-name">${escapeHtml(next.task.name)}</span><span class="next-when ${next.status}">${escapeHtml(nextWhen(next) || 'no schedule set')}</span></div>
+       <span class="mini-bar ${next.status}" aria-hidden="true"><span style="width:${Math.min(100, Math.round(next.progress * 100))}%"></span></span>
+       <p class="hint next-detail">${escapeHtml(taskWhen(next.task, next))}</p>`
+    : '<p class="empty">No service scheduled. Add a task on the Service tab.</p>';
+
+  const ammo = fa.caliber ? state.ammo.filter((a) => caliberKey(a.caliber) === caliberKey(fa.caliber)) : [];
+  $('fa-ammo-title').textContent = fa.caliber ? `${fa.caliber} on hand` : 'Ammo on hand';
+  $('fa-ammo').innerHTML = ammo.sort((a, b) => b.quantity - a.quantity).map(ammoLine).join('');
+  $('fa-ammo-empty').hidden = ammo.length > 0;
+  $('fa-ammo-empty').textContent = fa.caliber
+    ? `No ${fa.caliber} on your ammo list yet.`
+    : 'Add a caliber to this firearm to see the ammo that fits it.';
+
+  const trips = state.sessions.filter((x) => x.firearmId === fa.id).sort((a, b) => b.date.localeCompare(a.date));
+  $('fa-last-card').hidden = !trips.length;
+  $('fa-last').innerHTML = trips.length ? sessionRow(trips[0], { showFirearm: false }) : '';
+
+  // Service: its tasks, what's due first.
+  $('fa-tasks').innerHTML = tasks.map(({ task, ...st }) => taskRow(task, st, { showFirearm: false })).join('');
+  $('fa-tasks-empty').hidden = tasks.length > 0;
+
+  // Parts set aside for it.
+  const parts = state.parts.filter((p) => p.firearmId === fa.id);
+  $('fa-parts').innerHTML = parts.map(partRow).join('');
+  $('fa-parts-empty').hidden = parts.length > 0;
+
+  // Log: range trips and service together, newest first, grouped by year.
+  const history = [
+    ...trips.map((x) => ({ date: x.date, html: sessionRow(x, { showFirearm: false }) })),
+    ...state.maintenance.filter((m) => m.firearmId === fa.id).map((m) => ({ date: m.date, html: maintRow(m, { showFirearm: false }) })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  let year = '';
+  $('fa-history').innerHTML = history.map((h) => {
+    const y = h.date.slice(0, 4);
+    const head = y !== year ? `<li class="year-head" aria-hidden="true">${y}</li>` : '';
+    year = y;
+    return head + h.html;
+  }).join('');
+  $('fa-history-empty').hidden = history.length > 0;
+
+  // The details pop-up, kept current in case it's open.
+  $('fa-info-title').textContent = fa.name;
   $('fa-facts').innerHTML = [
     ['Type', escapeHtml(typeOf(fa).name)],
     ['Make', escapeHtml(fa.make)],
@@ -68,34 +136,45 @@ function renderFirearm(page) {
     ['Acquired', fa.acquired ? formatDate(fa.acquired) : ''],
     ['Price', fa.price !== null ? money.format(fa.price) : ''],
     ['Kept', escapeHtml(fa.location)],
+    ['Rounds before tracking', fa.baseRounds ? num.format(fa.baseRounds) : ''],
     ['Notes', escapeHtml(fa.notes)],
-  ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-
-  // Its maintenance schedule, what's due first.
-  const tasks = tasksByUrgency(state).filter((t) => t.task.firearmId === fa.id);
-  $('fa-tasks').innerHTML = tasks.map(({ task, ...st }) => taskRow(task, st, { showFirearm: false })).join('');
-  $('fa-tasks-empty').hidden = tasks.length > 0;
-
-  // Parts set aside for it, and ammo on hand in its caliber.
-  const parts = state.parts.filter((p) => p.firearmId === fa.id);
-  $('fa-parts').innerHTML = parts.map(partRow).join('');
-  $('fa-parts-empty').hidden = parts.length > 0;
-  const onHand = ammoFor(state, fa.caliber);
-  $('fa-ammo').innerHTML = fa.caliber
-    ? `${escapeHtml(fa.caliber)} on hand: <strong>${plural(onHand, 'round')}</strong>. <a href="#/ammo">See ammo</a>`
-    : '';
-
-  // Range trips and maintenance together, newest first.
-  const history = [
-    ...state.sessions.filter((s) => s.firearmId === fa.id).map((s) => ({ date: s.date, html: sessionRow(s, { showFirearm: false }) })),
-    ...state.maintenance.filter((m) => m.firearmId === fa.id).map((m) => ({ date: m.date, html: maintRow(m, { showFirearm: false }) })),
-  ].sort((a, b) => b.date.localeCompare(a.date));
-  $('fa-history').innerHTML = history.map((h) => h.html).join('');
-  $('fa-history-empty').hidden = history.length > 0;
+  ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')
+    || '<dt>Details</dt><dd>None added yet. Tap Edit to add a serial number, where it’s kept, and more.</dd>';
 }
 
+function showFirearmTab(tab, { focus = false } = {}) {
+  faTab = tab;
+  render();
+  if (focus) $(`fa-tab-${tab}`).focus();
+}
+
+$('fa-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (b) showFirearmTab(b.dataset.tab);
+});
+// Arrow keys move between tabs, as with any tab list.
+$('fa-tabs').addEventListener('keydown', (e) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  showFirearmTab(FA_TABS[(FA_TABS.indexOf(faTab) + step + FA_TABS.length) % FA_TABS.length], { focus: true });
+});
+$('view-firearm').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-goto-tab]');
+  if (b) showFirearmTab(b.dataset.gotoTab);
+});
+
+$('fa-info').innerHTML = icon('info');
+$('fa-log').innerHTML = `${icon('target')}Log range trip`;
+$('fa-log-maint').innerHTML = `${icon('wrench')}Log service`;
+
+$('fa-info').addEventListener('click', () => $('fa-info-dialog').showModal());
+$('fa-info-close').addEventListener('click', () => $('fa-info-dialog').close());
+$('fa-edit').addEventListener('click', () => {
+  $('fa-info-dialog').close();
+  openForm('firearm', currentPage().firearmId);
+});
 $('fa-log').addEventListener('click', () => openForm('session', null, { firearmId: currentPage().firearmId }));
-$('fa-edit').addEventListener('click', () => openForm('firearm', currentPage().firearmId));
 $('fa-add-task').addEventListener('click', () => openForm('task', null, { firearmId: currentPage().firearmId }));
 $('fa-log-maint').addEventListener('click', () => openForm('maint', null, { firearmId: currentPage().firearmId }));
 $('fa-add-part').addEventListener('click', () => openForm('part', null, { firearmId: currentPage().firearmId }));

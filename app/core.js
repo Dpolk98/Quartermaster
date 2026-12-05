@@ -17,12 +17,12 @@ const APP_NAME = 'Quartermaster';
 // ---------- Pages ----------
 
 const PAGES = [
-  { slug: '', name: 'Overview', icon: 'home', blurb: 'Your firearms, what’s due, and what’s running low.' },
+  { slug: '', name: 'Home', icon: 'home', blurb: 'Your firearms, what’s due, and what’s running low.' },
   { slug: 'firearms', group: 'armory', name: 'Firearms', icon: 'handgun', blurb: 'Everything you own, with round counts and details.' },
   { slug: 'range', group: 'armory', name: 'Range Log', icon: 'target', blurb: 'Every trip to the range, with rounds fired and how it ran.' },
-  { slug: 'maintenance', group: 'armory', name: 'Maintenance', icon: 'wrench', blurb: 'Cleaning and upkeep, scheduled by rounds fired or by time.' },
+  { slug: 'maintenance', group: 'armory', name: 'Service', icon: 'wrench', blurb: 'Cleaning and upkeep, scheduled by rounds fired or by time.' },
   { slug: 'parts', group: 'supplies', name: 'Spare Parts', icon: 'cog', blurb: 'Springs, pins, magazines, and other parts on hand.' },
-  { slug: 'ammo', group: 'supplies', name: 'Ammunition', icon: 'bullet', blurb: 'Rounds on hand by caliber, and where they’re kept.' },
+  { slug: 'ammo', group: 'supplies', name: 'Ammunition', icon: 'bullet', blurb: '' },
   { slug: 'settings', name: 'Settings', icon: 'sliders', blurb: 'Maintenance defaults, the app’s look, and backups.' },
   { slug: 'print', name: 'Print Summary', icon: 'printer', blurb: 'A record of your firearms on paper or as a PDF.' },
 ];
@@ -42,7 +42,7 @@ const SETTINGS_PAGES = [
 
 // One firearm's page: #/firearm/<id>.
 function firearmPage(fa) {
-  return { slug: `firearm/${fa.id}`, firearmId: fa.id, parent: 'firearms', name: fa.name, icon: typeOf(fa).icon, blurb: describeFirearm(fa) };
+  return { slug: `firearm/${fa.id}`, firearmId: fa.id, parent: '', name: fa.name, icon: typeOf(fa).icon, blurb: describeFirearm(fa) };
 }
 
 function currentPage() {

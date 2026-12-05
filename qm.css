@@ -44,11 +44,7 @@
 .supply-group-title .count { font-weight: 400; }
 
 /* Add rounds pop-up */
-.restock-dialog { width: min(420px, calc(100vw - 32px)); }
-.restock-dialog label { margin-top: 12px; }
-.step-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .step-chip { padding: 6px 12px; font-size: .9rem; font-variant-numeric: tabular-nums; }
-.restock-total { margin: 12px 0 0; }
 
 /* Pop-up forms */
 .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
@@ -66,3 +62,280 @@ dialog form { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-beha
 .item.row-link { cursor: pointer; border-radius: 8px; padding-inline: 8px; margin-inline: -8px; transition: background-color .15s; }
 .item.row-link:hover { background: var(--bg); }
 @media (hover: hover) { .item.row-link:hover .title a { color: var(--accent); } }
+
+/* =====================================================================
+   The redesigned interface (Concept A, with B's firearm pages).
+   Structural rules use the theme colour tokens, so every theme dresses
+   them. The Default theme's own look (dark panels, amber, condensed
+   numbers, mono details) is at the end, under :root:not([data-theme]).
+   Rule for every theme: one unbroken bar, ring, or number per value;
+   nothing is split into segments or digit tiles.
+   ===================================================================== */
+
+:root { --tabbar-h: 70px; }
+body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+main { max-width: 720px; padding-top: max(12px, env(safe-area-inset-top)); }
+
+/* ---------- Page heading, with the menu button at the right ---------- */
+.page-head { margin: 4px 0 14px; }
+.page-head-text { flex: 1; min-width: 0; }
+.menu-open { flex: none; width: 38px; height: 38px; border-radius: 11px; color: var(--muted); }
+.menu-open svg { width: 20px; height: 20px; }
+
+/* The drawer now opens from the right, beside the button */
+.drawer { left: auto; right: 0; transform: translateX(100%); border-right: 0; border-left: 1px solid var(--border); }
+.drawer.open { transform: none; }
+
+/* Shared label for numbers: "ROUNDS FIRED" */
+.kpi-label { display: block; font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; line-height: 1.25; }
+.bad { color: var(--bad); }
+.warn { color: var(--warn); }
+
+/* ---------- Home ---------- */
+.kpis { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.stat.kpi { display: block; padding: 10px 12px; color: var(--text); text-decoration: none; transition: border-color .15s; }
+.stat.kpi:hover { border-color: var(--accent); }
+.kpi-num { display: block; font-size: 1.75rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.kpi-num.warn { color: var(--warn); }
+.kpi-num.bad { color: var(--bad); }
+.kpi .kpi-label { margin-top: 4px; }
+
+.sec-head { display: flex; justify-content: space-between; margin: 6px 4px 8px; font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.gun-list { display: grid; gap: 8px; margin-bottom: 16px; }
+@media (min-width: 720px) { .gun-list { grid-template-columns: 1fr 1fr; } }
+.cat-card.gun { flex-direction: row; align-items: center; gap: 12px; padding: 12px; }
+.gun-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gun-name { font-weight: 600; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gun-sub { font-size: .78rem; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gun-next { font-size: .78rem; margin-top: 5px; color: var(--ok); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gun-next.soon { color: var(--warn); }
+.gun-next.due { color: var(--bad); }
+.gun-next.none { color: var(--muted); }
+.gun-count { text-align: right; flex: none; }
+.gun-num { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* The service ring: one unbroken arc, with the firearm's type icon inside */
+.ring { position: relative; flex: none; width: 58px; height: 58px; }
+.ring svg { width: 58px; height: 58px; display: block; }
+.ring circle { fill: none; stroke-width: 5; }
+.ring-track { stroke: var(--border); }
+.ring-fill { stroke: var(--ok); stroke-linecap: round; }
+.ring.soon .ring-fill { stroke: var(--warn); }
+.ring.due .ring-fill { stroke: var(--bad); }
+.ring-icon { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text); }
+.ring-icon svg { width: 24px; height: 24px; }
+
+/* ---------- Bottom tab bar ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 8px 8px env(safe-area-inset-bottom);
+  display: flex; justify-content: space-around; align-items: flex-start;
+  background: var(--surface); border-top: 1px solid var(--border);
+}
+.tab {
+  width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding-top: 2px;
+  font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--muted); text-decoration: none;
+}
+.tab svg { width: 22px; height: 22px; }
+.tab[aria-current="page"] { color: var(--accent); }
+.tab-add {
+  width: 56px; height: 56px; margin-top: -24px; padding: 0; border-radius: 18px;
+  display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-text); border: 0;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.tab-add svg { width: 28px; height: 28px; stroke-width: 2.6; }
+
+/* ---------- The + sheet ---------- */
+dialog.sheet {
+  margin: auto auto 0; width: min(560px, 100vw); max-width: 100vw;
+  border-radius: 22px 22px 0 0; border-bottom: 0;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+}
+.sheet-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 14px; }
+.sheet h2 { margin: 0 4px 12px; }
+.sheet-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sheet-act {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: 14px 12px; border-radius: var(--radius); background: var(--bg);
+}
+.sheet-act svg { width: 26px; height: 26px; color: var(--accent); margin-bottom: 6px; }
+.sheet-act strong { font-size: 1rem; }
+.sheet-act small { font-size: .75rem; color: var(--muted); }
+.sheet-act.big { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.sheet-act.big svg { color: var(--accent-text); margin: 0; }
+.sheet-act.big span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.sheet-act.big small { color: inherit; opacity: .75; }
+
+/* ---------- One firearm ---------- */
+.fa-top { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 4px; }
+.fa-back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 6px 0; }
+.fa-back svg { width: 18px; height: 18px; }
+.fa-back:hover { color: var(--accent); }
+.fa-title { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.fa-type-icon { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+.fa-type-icon svg { width: 26px; height: 26px; }
+.fa-title-text { flex: 1; min-width: 0; }
+.fa-title h1 { margin: 0; font-size: 1.6rem; line-height: 1.05; overflow-wrap: anywhere; }
+.fa-title p { margin: 3px 0 0; font-size: .8rem; color: var(--muted); }
+.fa-info-btn { flex: none; align-self: flex-start; width: 40px; height: 40px; border-radius: 12px; color: var(--accent); }
+.fa-info-btn svg { width: 22px; height: 22px; }
+
+.card.fa-counter { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin-bottom: 8px; }
+.big-num { display: block; font-size: 2.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.fa-counter .kpi-label { margin-top: 3px; }
+.fa-split { margin: 0; text-align: right; font-size: .75rem; color: var(--muted); line-height: 1.5; }
+.fa-split strong { color: var(--text); }
+
+.fa-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fa-actions button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px 8px; border-radius: 12px; font-weight: 600; }
+.fa-actions button svg { width: 17px; height: 17px; }
+.fa-actions button:not(.primary) svg { color: var(--accent); }
+
+/* Tabs: one pill track, the chosen tab lit */
+.seg-tabs { display: flex; gap: 2px; margin: 14px 0 10px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.seg-tabs button { flex: 1; position: relative; padding: 8px 2px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.seg-tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); }
+.tab-dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; vertical-align: 2px; background: var(--warn); }
+.tab-dot.due { background: var(--bad); }
+
+.mini-head { align-items: center; margin-bottom: 6px; }
+.mini-head h2 { margin: 0; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.mini-head .link-btn { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.view > [data-panel] > .card, #view-firearm .card { padding: 12px 14px; margin-bottom: 8px; }
+.next-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.next-name { font-weight: 600; }
+.next-when { font-size: .8rem; font-weight: 600; color: var(--ok); white-space: nowrap; }
+.next-when.soon { color: var(--warn); }
+.next-when.due { color: var(--bad); }
+.next-detail { margin: 6px 0 0; }
+#fa-next .mini-bar, .item .mini-bar { height: 7px; margin-top: 8px; max-width: none; }
+.mini-bar.ok > span { background: var(--ok); }
+.add-row { width: 100%; padding: 11px; margin-bottom: 8px; border-radius: var(--radius); color: var(--accent); font-weight: 600; font-size: .88rem; }
+.add-row:hover { border-color: var(--accent); }
+
+.info-facts { grid-template-columns: minmax(90px, auto) 1fr; row-gap: 8px; margin: 14px 0 4px; }
+
+/* The Log tab: one line down the side, a dot per entry (amber trips, green service) */
+.timeline { position: relative; padding-left: 22px; }
+.timeline::before { content: ''; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 2px; background: var(--border); }
+.timeline .item { position: relative; border-top: 0; padding: 8px 0; }
+.timeline .item::before { content: ''; position: absolute; left: -21px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--warn); }
+.timeline .item[data-kind="maint"]::before { border-color: var(--ok); }
+.year-head { font-size: .7rem; font-weight: 600; color: var(--muted); letter-spacing: .1em; padding: 6px 0 0; list-style: none; }
+
+/* Parts: − count + on the row */
+.item.with-step { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: start; }
+.item.with-step > .item-head { grid-column: 1; }
+.item.with-step > .facts { grid-column: 1; }
+.item.with-step > .qty-step { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.qty-step { display: flex; align-items: center; gap: 6px; }
+.qty-step button { width: 32px; height: 32px; padding: 0; border-radius: 9px; font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+.qty-num { min-width: 26px; text-align: center; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------- Ammunition ---------- */
+.page-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.page-tools .hint { margin: 0; }
+.page-tools button { flex: none; }
+.cal-card { padding: 12px 14px; margin-bottom: 8px; }
+.cal-card.open { border-color: var(--accent); }
+.cal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cal-name { margin: 0; font-size: 1.25rem; }
+.cal-total { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.cal-num { font-size: 1.4rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.cal-num.bad { color: var(--bad); }
+.cal-for { margin: 2px 0 0; font-size: .75rem; color: var(--muted); }
+
+/* Stock against the alert: one bar, with a tick where the alert is */
+.stock-bar { position: relative; display: block; height: 6px; margin: 10px 0 4px; border-radius: 3px; background: var(--border); }
+.stock-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--ok); }
+.stock-bar.low .stock-fill { background: var(--bad); }
+.stock-min { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; background: var(--text); opacity: .6; }
+
+.ammo-line { padding: 8px 0; }
+.ammo-line .item-head { align-items: center; }
+.ammo-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ammo-name { font-size: .85rem; font-weight: 600; }
+.ammo-qty { font-size: .75rem; color: var(--muted); }
+.ammo-qty strong { color: var(--text); }
+.ammo-qty .low { color: var(--bad); }
+.plus-btn { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; display: grid; place-items: center; color: var(--accent); }
+.plus-btn svg { width: 18px; height: 18px; stroke-width: 2.6; }
+.plus-btn[aria-expanded="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+.adder { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.adder-label { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+.adder-step { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 12px; background: var(--bg); }
+.adder-step button { flex: none; width: 42px; height: 42px; padding: 0; border-radius: 10px; font-size: 1.4rem; font-weight: 700; }
+.add-qty { flex: 1; min-width: 0; text-align: center; font-size: 1.8rem !important; font-weight: 700; border: 0; background: transparent; padding: 0; }
+.adder-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.adder-chips .step-chip { padding: 7px 0; border-radius: 9px; font-size: .8rem; font-weight: 600; }
+.adder-total { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 10px; font-size: .8rem; color: var(--muted); }
+.adder-total strong { color: var(--ok); }
+.ok-note { color: var(--ok); }
+.adder-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.adder-actions button { padding: 11px; border-radius: 12px; font-weight: 600; }
+
+/* Printing leaves the app's controls off */
+@media print { .tabbar, .menu-open { display: none !important; } body { padding-bottom: 0; } }
+
+/* =====================================================================
+   Default theme: the dark, compact look from the mockups.
+   (Other themes set data-theme on <html>; this applies when none is set.)
+   ===================================================================== */
+@media screen {
+  :root:not([data-theme]) {
+    --bg: #111315; --surface: #1a1d20; --text: #e8e6e1; --muted: #8b9196; --border: #2a2f33;
+    --accent: #f0b043; --accent-text: #111315;
+    --warn: #f0b043; --warn-bg: #3a3020; --bad: #ff6b5a; --bad-bg: #3a1f1c; --ok: #7bd389; --ok-bg: #1d3324;
+    --info: #8db8e3; --info-bg: #182736;
+    --radius: 14px;
+    --qm-num: "PT Barlow Condensed", "Arial Narrow", sans-serif;
+    --qm-mono: "PT Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: dark;
+  }
+  :root:not([data-theme]) body { font-family: "PT Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  :where(:root:not([data-theme])) :is(.card, .stat, .cat-card, dialog) { border-color: #23272b; }
+  :where(:root:not([data-theme])) .tabbar { background: #15181a; border-top-color: #23272b; }
+  :where(:root:not([data-theme])) .tab-add { font-family: var(--qm-num); }
+  /* Condensed capitals for titles and numbers */
+  :where(:root:not([data-theme])) :is(.page-head h1, .fa-title h1, .cal-name, .sheet h2, dialog h2, .card > h2, .list-head h2) {
+    font-family: var(--qm-num); font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  }
+  :where(:root:not([data-theme])) .page-head h1 { font-size: 1.75rem; }
+  :where(:root:not([data-theme])) .fa-title h1 { font-size: 1.85rem; }
+  :where(:root:not([data-theme])) :is(.kpi-num, .gun-num, .big-num, .cal-num, .qty-num, .add-qty, .stat .num) { font-family: var(--qm-num); letter-spacing: .01em; }
+  :where(:root:not([data-theme])) .big-num { font-size: 2.8rem; }
+  /* Small mono for details and labels */
+  :where(:root:not([data-theme])) :is(.kpi-label, .sec-head, .gun-sub, .gun-next, .fa-split, .fa-title p, .fa-back, .seg-tabs button, .mini-head h2, .mini-head .link-btn,
+      .tab, .facts, .hint, .next-when, .ammo-qty, .cal-total, .cal-for, .adder-label, .adder-total, .adder-chips .step-chip, .sheet-act small, .year-head, .badge, .count) {
+    font-family: var(--qm-mono);
+  }
+  :where(:root:not([data-theme])) :is(.facts, .gun-sub, .gun-next, .fa-split) { font-size: .75rem; }
+  :where(:root:not([data-theme])) .seg-tabs button[aria-selected="true"] { background: var(--text); color: #111315; }
+  :where(:root:not([data-theme])) :is(button.primary, .tab-add, .sheet-act.big) { color: #111315; }
+  :where(:root:not([data-theme])) .sheet-act:not(.big) { background: #23272b; border-color: transparent; }
+  :where(:root:not([data-theme])) .badge.soon { background: #3a3020; }
+  :where(:root:not([data-theme])) .badge.expired { background: var(--bad); color: #111315; }
+  :where(:root:not([data-theme])) .menu-open { background: #1e2225; border-color: transparent; color: #9aa0a6; }
+  :where(:root:not([data-theme])) .fa-info-btn { background: #1e2225; border-color: transparent; }
+  :where(:root:not([data-theme])) :is(.plus-btn, .qty-step button, .adder-step button) { background: #2a2f33; border-color: transparent; }
+  :where(:root:not([data-theme])) .plus-btn[aria-expanded="true"] { background: var(--accent); color: #111315; }
+  :where(:root:not([data-theme])) .adder-chips .step-chip { background: #23272b; border-color: transparent; color: #c9ccce; }
+  :where(:root:not([data-theme])) .adder-step { background: var(--bg); }
+  :where(:root:not([data-theme])) .fa-actions button:not(.primary) { background: #23272b; border-color: transparent; }
+  :where(:root:not([data-theme])) .item { border-top-color: #262a2e; }
+}
+
+/* The Default theme's picture in Settings → Theme */
+.theme-swatch-default, .theme-swatch-default span:nth-child(1) { background: #111315; border-color: #23272b; }
+.theme-swatch-default span:nth-child(2) { background: #1a1d20; border: 1px solid #23272b; }
+.theme-swatch-default span:nth-child(3) { background: #f0b043; }
+.sheet-cancel { width: 100%; margin-top: 10px; padding: 11px; border-radius: 12px; font-weight: 600; }
+@media screen {
+  :where(:root:not([data-theme])) .nav-link[aria-current="page"] { background: var(--warn-bg); }
+}
+@media screen {
+  html[data-theme="contrast"] :is(.tab, .fa-back, .kpi) { text-decoration: none; }
+}
