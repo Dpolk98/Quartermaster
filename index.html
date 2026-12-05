@@ -339,7 +339,7 @@
         <h2>What Quartermaster Does</h2>
         <ul class="reasons">
           <li><strong>Keeps a list of your firearms.</strong> Make, model, caliber, serial number, where it’s kept, and notes, all in one place.</li>
-          <li><strong>Counts every round.</strong> Log each range trip with the rounds fired, the ammo used, and any malfunctions. Each firearm keeps a running total, and you can add the rounds it had before you started tracking.</li>
+          <li><strong>Counts every round.</strong> Log each range trip with every firearm you brought, the rounds each fired, the ammo used, and any malfunctions. Each firearm keeps a running total, and you can add the rounds it had before you started tracking.</li>
           <li><strong>Keeps maintenance on schedule.</strong> Give each firearm tasks like cleaning or replacing a spring, due every so many rounds, every so many months, or both. The Overview shows what’s due and what’s coming up.</li>
           <li><strong>Tracks spare parts and ammo.</strong> Note what you have on hand and where it’s kept, and set a minimum to be flagged when you’re running low. Rounds fired at the range come off your ammo count.</li>
           <li><strong>Prints a record.</strong> The Print Summary lists everything as a plain document, for paper or a PDF, with serial numbers only if you choose.</li>
@@ -372,7 +372,7 @@
     <div class="sheet-grab" aria-hidden="true"></div>
     <h2 id="add-sheet-title">Add an entry</h2>
     <div class="sheet-acts">
-      <button type="button" class="sheet-act big" data-sheet="session"><span data-icon="target"></span><span><strong>Log a range trip</strong><small>Rounds, ammo, malfunctions</small></span></button>
+      <button type="button" class="sheet-act big" data-sheet="session"><span data-icon="target"></span><span><strong>Log a range trip</strong><small>Every firearm you shot, its rounds and ammo</small></span></button>
       <button type="button" class="sheet-act" data-sheet="ammo"><span data-icon="bullet"></span><strong>Add ammo</strong><small>Rounds to a box you track</small></button>
       <button type="button" class="sheet-act" data-sheet="maint"><span data-icon="wrench"></span><strong>Log service</strong><small>Clean, replace, inspect</small></button>
       <button type="button" class="sheet-act" data-sheet="part"><span data-icon="package"></span><strong>Add a part</strong><small>Spares on hand</small></button>
@@ -473,25 +473,14 @@
     <form id="session-form" autocomplete="off">
       <h2 id="session-title">Log a Range Trip</h2>
       <div class="grid form-grid">
-        <label class="wide">Firearm
-          <select id="s-firearm" required></select>
-        </label>
-        <label>Date
+        <label class="wide">Date
           <input id="s-date" type="date" required>
         </label>
-        <label>Rounds fired
-          <input id="s-rounds" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*" required>
-        </label>
-        <label><span>Malfunctions <span class="optional">(optional)</span></span>
-          <input id="s-malf" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="0">
-        </label>
-        <label class="wide">Ammo used <span class="optional">(optional)</span>
-          <select id="s-ammo"></select>
+        <div class="wide trip-guns">
+          <ul id="s-guns" class="trip-gun-list"></ul>
+          <button type="button" class="add-gun" id="s-add-gun"><span data-icon="plus"></span>Add a firearm to this trip</button>
           <span class="field-hint" id="s-ammo-hint">Choosing ammo from your list takes the rounds off its count.</span>
-        </label>
-        <label class="wide">Where
-          <input id="s-location" maxlength="60" list="range-locations" placeholder="e.g. County range">
-        </label>
+        </div>
         <label class="wide">Notes
           <input id="s-notes" maxlength="300" placeholder="Drills, groups, how it ran">
         </label>
@@ -706,7 +695,6 @@
   <datalist id="task-names"></datalist>
   <datalist id="part-names"></datalist>
   <datalist id="location-list"></datalist>
-  <datalist id="range-locations"></datalist>
 
   <!-- Pure logic (also loaded by the tests), then the app itself, in this order -->
   <script src="logic.js"></script>

@@ -3,7 +3,10 @@
 //
 // Saved data (see normalize) is one object:
 //   firearms:    [{ id, name, make, model, type, caliber, serial, acquired, baseRounds, price, location, notes, added }]
-//   sessions:    [{ id, firearmId, date, rounds, ammoId, malfunctions, location, notes }]   range trips
+//   sessions:    [{ id, date, location, notes, guns: [{ firearmId, rounds, malfunctions, ammo: [{ ammoId, rounds }] }] }]
+//                range trips, each with every firearm shot on it and the ammo it
+//                went through (ammoId null: not from the ammo list); a firearm's
+//                rounds are its ammo lines added up
 //   tasks:       [{ id, firearmId, name, everyRounds, everyMonths, lastDate, lastRounds, notes }]
 //   maintenance: [{ id, firearmId, taskId, name, date, rounds, notes, partsUsed: [{ partId, qty }] }]
 //   parts:       [{ id, name, firearmId, quantity, min, number, location, notes }]
@@ -71,6 +74,55 @@ const toMoney = (v) => {
 };
 const toOptionalCount = (v) => (v === '' || v === null || v === undefined || !(Number(v) > 0) ? null : toCount(v));
 
+// ---------- Range trips ----------
+
+// Every firearm's part of every trip, as { tripId, date, firearmId, rounds,
+// malfunctions, ammo }, or only one firearm's when given.
+function gunEntries(data, firearmId = null) {
+  const out = [];
+  for (const s of data.sessions) {
+    for (const g of s.guns) if (!firearmId || g.firearmId === firearmId) out.push({ tripId: s.id, date: s.date, ...g });
+  }
+  return out;
+}
+
+const tripRounds = (s) => s.guns.reduce((n, g) => n + g.rounds, 0);
+const tripMalfunctions = (s) => s.guns.reduce((n, g) => n + g.malfunctions, 0);
+const tripHas = (s, firearmId) => s.guns.some((g) => g.firearmId === firearmId);
+
+// Ammo bookkeeping: a trip takes each firearm's rounds off the ammo it used.
+// putBackAmmo undoes that (for an edit or a delete), for the whole trip or
+// only some of its firearms.
+function takeAmmo(data, guns) {
+  for (const line of guns.flatMap((g) => g.ammo)) {
+    const a = data.ammo.find((x) => x.id === line.ammoId);
+    if (a) a.quantity = Math.max(0, a.quantity - line.rounds);
+  }
+}
+function putBackAmmo(data, guns) {
+  for (const line of guns.flatMap((g) => g.ammo)) {
+    const a = data.ammo.find((x) => x.id === line.ammoId);
+    if (a) a.quantity += line.rounds;
+  }
+}
+
+// Ammo lines with the same ammo (or two "not from my list" lines) become one.
+function mergeAmmoLines(lines) {
+  const out = [];
+  for (const l of lines) {
+    const same = out.find((x) => x.ammoId === l.ammoId);
+    if (same) same.rounds += l.rounds;
+    else out.push({ ammoId: l.ammoId, rounds: l.rounds });
+  }
+  return out;
+}
+
+// Takes a firearm off every trip; trips left with no firearm go too.
+function removeFirearmFromTrips(data, firearmId) {
+  for (const s of data.sessions) s.guns = s.guns.filter((g) => g.firearmId !== firearmId);
+  data.sessions = data.sessions.filter((s) => s.guns.length);
+}
+
 // ---------- Round counts ----------
 
 // Rounds through a firearm: the count from before tracking plus every range
@@ -78,8 +130,8 @@ const toOptionalCount = (v) => (v === '' || v === null || v === undefined || !(N
 function roundCount(data, firearmId, asOf = null) {
   const fa = data.firearms.find((f) => f.id === firearmId);
   if (!fa) return 0;
-  return (fa.baseRounds || 0) + data.sessions
-    .filter((s) => s.firearmId === firearmId && (!asOf || s.date <= asOf))
+  return (fa.baseRounds || 0) + gunEntries(data, firearmId)
+    .filter((s) => !asOf || s.date <= asOf)
     .reduce((sum, s) => sum + s.rounds, 0);
 }
 
@@ -89,7 +141,7 @@ function totalRoundsFired(data) {
 
 // Rounds logged at the range in a given year.
 function roundsInYear(data, year) {
-  return data.sessions.filter((s) => s.date.startsWith(`${year}-`)).reduce((sum, s) => sum + s.rounds, 0);
+  return data.sessions.filter((s) => s.date.startsWith(`${year}-`)).reduce((sum, s) => sum + tripRounds(s), 0);
 }
 
 // ---------- Maintenance ----------
@@ -137,7 +189,7 @@ function tasksByUrgency(data, today = new Date()) {
 // never over fewer than 30 days). 0 with no trips in that time.
 function roundsPerDay(data, firearmId, today = new Date()) {
   const from = toIsoDate(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
-  const trips = data.sessions.filter((s) => s.firearmId === firearmId && s.date >= from && s.date <= toIsoDate(today));
+  const trips = gunEntries(data, firearmId).filter((s) => s.date >= from && s.date <= toIsoDate(today));
   if (!trips.length) return 0;
   const first = trips.reduce((d, s) => (s.date < d ? s.date : d), trips[0].date);
   const days = Math.max(30, -daysUntil(first, today));
@@ -260,16 +312,30 @@ function normalize(data = {}) {
     notes: str(t.notes),
   }));
   const taskIds = new Set(tasks.map((t) => t.id));
-  const sessions = list(data.sessions).filter((s) => ids.has(s.firearmId) && isIsoDate(s.date) && toCount(s.rounds)).map((s) => ({
-    id: idOf(s.id),
-    firearmId: s.firearmId,
-    date: s.date,
-    rounds: toCount(s.rounds),
-    ammoId: ammoIds.has(s.ammoId) ? s.ammoId : null,
-    malfunctions: toCount(s.malfunctions),
-    location: str(s.location, 60),
-    notes: str(s.notes),
-  }));
+  // Trips saved before a trip could hold several firearms kept one firearm's
+  // details on the trip itself, and firearms saved before they could use
+  // several kinds of ammo kept one ammoId; both load as one-item lists.
+  // A firearm listed twice on a trip is counted once, its ammo put together.
+  const sessions = list(data.sessions).filter((s) => isIsoDate(s.date)).map((s) => {
+    const guns = [];
+    for (const g of list(Array.isArray(s.guns) ? s.guns : [s])) {
+      if (!ids.has(g.firearmId)) continue;
+      const lines = list(Array.isArray(g.ammo) ? g.ammo : [{ ammoId: g.ammoId, rounds: g.rounds }])
+        .filter((l) => toCount(l.rounds))
+        .map((l) => ({ ammoId: ammoIds.has(l.ammoId) ? l.ammoId : null, rounds: toCount(l.rounds) }));
+      if (!lines.length) continue;
+      const same = guns.find((x) => x.firearmId === g.firearmId);
+      if (same) {
+        same.ammo.push(...lines);
+        same.malfunctions += toCount(g.malfunctions);
+      } else guns.push({ firearmId: g.firearmId, malfunctions: toCount(g.malfunctions), ammo: lines });
+    }
+    for (const g of guns) {
+      g.ammo = mergeAmmoLines(g.ammo);
+      g.rounds = g.ammo.reduce((n, l) => n + l.rounds, 0);
+    }
+    return { id: idOf(s.id), date: s.date, location: str(s.location, 60), notes: str(s.notes), guns: guns.map(({ firearmId, rounds, malfunctions, ammo: lines }) => ({ firearmId, rounds, malfunctions, ammo: lines })) };
+  }).filter((s) => s.guns.length);
   const maintenance = list(data.maintenance).filter((m) => ids.has(m.firearmId) && isIsoDate(m.date)).map((m) => ({
     id: idOf(m.id),
     firearmId: m.firearmId,
@@ -327,7 +393,9 @@ function validateBackup(data) {
   (data.sessions || []).forEach((s, n) => {
     if (!isPlainObject(s)) { itemProblems.push(`Range trip ${n + 1} isn’t a range trip.`); return; }
     if (!isIsoDate(s.date)) itemProblems.push(`Range trip ${n + 1} has a date that isn’t a date.`);
-    if (!isNumberLike(s.rounds)) itemProblems.push(`Range trip ${n + 1} has a round count that isn’t a number.`);
+    if (s.guns !== undefined && !Array.isArray(s.guns)) itemProblems.push(`Range trip ${n + 1} has a damaged list of firearms.`);
+    else if ((s.guns || [s]).some((g) => !isPlainObject(g) || !isNumberLike(g.rounds)
+      || (g.ammo !== undefined && (!Array.isArray(g.ammo) || g.ammo.some((l) => !isPlainObject(l) || !isNumberLike(l.rounds)))))) itemProblems.push(`Range trip ${n + 1} has a round count that isn’t a number.`);
   });
   for (const key of ['parts', 'ammo']) {
     (data[key] || []).forEach((p, n) => {
@@ -344,6 +412,7 @@ if (typeof module !== 'undefined') {
     FIREARM_TYPES, DEFAULT_SCHEDULE, CLEANING_TASK, toIsoDate, parseIsoDate, addMonths, daysUntil,
     roundCount, totalRoundsFired, roundsInYear, taskStatus, tasksByUrgency, markTaskDone,
     roundsPerDay, tasksBySoonest,
+    gunEntries, tripRounds, tripMalfunctions, tripHas, takeAmmo, putBackAmmo, mergeAmmoLines, removeFirearmFromTrips,
     isLow, caliberKey, addRounds, ammoFor, normalize, validateBackup,
   };
 }

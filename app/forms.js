@@ -131,53 +131,162 @@ function ammoOptions(selected, caliber) {
   return `<option value="">Not from my list</option>${sorted.map((a) => `<option value="${a.id}" ${a.id === selected ? 'selected' : ''}>${escapeHtml(ammoLabel(a))} · ${num.format(a.quantity)} left</option>`).join('')}`;
 }
 
+// A trip lists every firearm shot on it, each with its malfunctions and one
+// line per kind of ammo it went through (with that ammo's rounds). Started
+// from a firearm's page (or its row), that firearm is filled in; the wide +
+// under the firearms adds the rest, and the smaller + in a firearm's card
+// adds another kind of ammo.
 FORMS.session = {
   dialog: 'session-dialog',
   needsFirearm: true,
   fill(id, preset) {
-    const s = state.sessions.find((x) => x.id === id) || {};
-    const firearmId = s.firearmId || preset.firearmId || (state.firearms.length === 1 ? state.firearms[0].id : '');
+    const s = state.sessions.find((x) => x.id === id);
+    const first = preset.firearmId || (state.firearms.length === 1 ? state.firearms[0].id : '');
     $('session-title').textContent = id ? 'Edit Range Trip' : 'Log a Range Trip';
     $('s-save').textContent = id ? 'Save' : 'Log trip';
-    $('s-firearm').innerHTML = firearmOptions(firearmId, { blank: firearmId ? '' : 'Choose a firearm' });
-    $('s-date').value = s.date || today();
-    $('s-rounds').value = s.rounds || '';
-    $('s-malf').value = s.malfunctions || '';
-    $('s-location').value = s.location || '';
-    $('s-notes').value = s.notes || '';
-    this.fillAmmo(s.ammoId || '');
+    $('s-date').value = s?.date || today();
+    $('s-notes').value = s?.notes || '';
+    $('s-guns').innerHTML = '';
+    const start = { firearmId: first, ammo: [{ ammoId: first ? this.onlyAmmoFor(first) : '' }] };
+    for (const g of s ? s.guns : [start]) this.addGun(g);
+    this.sync();
   },
-  // Ammo in the chosen firearm's caliber is listed first.
-  fillAmmo(selected) {
-    $('s-ammo').innerHTML = ammoOptions(selected, firearmById($('s-firearm').value)?.caliber);
-    $('s-ammo').closest('label').hidden = !state.ammo.length;
+  // The only ammo on the list in a firearm's caliber, if there's just one.
+  onlyAmmoFor(firearmId) {
+    const fa = firearmById(firearmId);
+    const matching = state.ammo.filter((a) => fa && caliberKey(a.caliber) === caliberKey(fa.caliber));
+    return matching.length === 1 ? matching[0].id : '';
+  },
+  addGun(g = {}) {
+    const li = document.createElement('li');
+    li.className = 'trip-gun';
+    li.innerHTML = `
+      <div class="trip-gun-head">
+        <select class="g-firearm" aria-label="Firearm" required></select>
+        <button type="button" class="icon-btn g-remove" aria-label="Take this firearm off the trip">${icon('close')}</button>
+      </div>
+      <div class="ammo-cols" aria-hidden="true"><span class="ammo-col-name">Ammo used</span><span>Rounds</span></div>
+      <ul class="trip-ammos"></ul>
+      <button type="button" class="add-ammo">${icon('plus')}<span>Add more ammo</span></button>
+      <label class="g-malf-label"><span>Malfunctions <span class="optional">(optional)</span></span>
+        <input class="g-malf" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${g.malfunctions || ''}">
+      </label>`;
+    li.dataset.firearm = g.firearmId || '';
+    for (const l of g.ammo?.length ? g.ammo : [{}]) this.addAmmoLine(li, l);
+    $('s-guns').append(li);
+    return li;
+  },
+  addAmmoLine(gunLi, l = {}) {
+    const line = document.createElement('li');
+    line.className = 'trip-ammo';
+    line.innerHTML = `
+      <select class="l-ammo" aria-label="Ammo used"></select>
+      <input class="l-rounds" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*" required aria-label="Rounds fired" placeholder="Rounds" value="${l.rounds || ''}">
+      <button type="button" class="icon-btn l-remove" aria-label="Remove this ammo">${icon('close')}</button>`;
+    line.dataset.ammo = l.ammoId || '';
+    gunLi.querySelector('.trip-ammos').append(line);
+    return line;
+  },
+  // Redraws each firearm's choices: a firearm already on the trip can't be
+  // picked twice, and ammo in the firearm's caliber is listed first. With no
+  // ammo list, each firearm just asks for its rounds.
+  sync() {
+    const rows = [...$('s-guns').children];
+    const hasAmmo = state.ammo.length > 0;
+    for (const li of rows) {
+      const fid = li.querySelector('.g-firearm').value || li.dataset.firearm;
+      const taken = new Set(rows.filter((r) => r !== li).map((r) => r.querySelector('.g-firearm').value || r.dataset.firearm));
+      const options = state.firearms.filter((f) => !taken.has(f.id) || f.id === fid);
+      li.querySelector('.g-firearm').innerHTML = (fid ? '' : '<option value="">Choose a firearm</option>')
+        + options.map((f) => `<option value="${f.id}" ${f.id === fid ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
+      li.dataset.firearm = fid;
+      const lines = [...li.querySelectorAll('.trip-ammo')];
+      for (const line of lines) {
+        const sel = line.querySelector('.l-ammo');
+        const ammoId = sel.value || line.dataset.ammo;
+        sel.innerHTML = ammoOptions(ammoId, firearmById(fid)?.caliber);
+        sel.hidden = !hasAmmo;
+        line.dataset.ammo = ammoId;
+        line.querySelector('.l-remove').hidden = lines.length < 2;
+      }
+      li.classList.toggle('no-ammo-list', !hasAmmo);
+      li.querySelector('.ammo-col-name + span').textContent = hasAmmo ? 'Rounds' : 'Rounds fired';
+      li.querySelector('.add-ammo').hidden = !hasAmmo;
+      li.querySelector('.g-remove').hidden = rows.length < 2;
+    }
+    $('s-add-gun').hidden = rows.length >= state.firearms.length;
+    $('s-ammo-hint').hidden = !hasAmmo;
   },
 };
 
-$('s-firearm').addEventListener('change', () => {
-  const fa = firearmById($('s-firearm').value);
-  const current = state.ammo.find((a) => a.id === $('s-ammo').value);
-  // Pick the only matching ammo, unless something else was already chosen.
-  const matching = state.ammo.filter((a) => fa && caliberKey(a.caliber) === caliberKey(fa.caliber));
-  FORMS.session.fillAmmo(current ? current.id : matching.length === 1 ? matching[0].id : '');
+$('s-add-gun').addEventListener('click', () => {
+  const li = FORMS.session.addGun();
+  FORMS.session.sync();
+  li.querySelector('.g-firearm').focus();
+});
+
+$('s-guns').addEventListener('click', (e) => {
+  const addAmmo = e.target.closest('.add-ammo');
+  if (addAmmo) {
+    const line = FORMS.session.addAmmoLine(addAmmo.closest('.trip-gun'));
+    FORMS.session.sync();
+    line.querySelector('.l-ammo').focus();
+    return;
+  }
+  const lineBtn = e.target.closest('.l-remove');
+  if (lineBtn) {
+    const line = lineBtn.closest('.trip-ammo');
+    const gun = line.closest('.trip-gun');
+    line.remove();
+    FORMS.session.sync();
+    gun.querySelector('.l-rounds').focus();
+    return;
+  }
+  const btn = e.target.closest('.g-remove');
+  if (!btn) return;
+  const li = btn.closest('.trip-gun');
+  const next = li.nextElementSibling || li.previousElementSibling;
+  li.remove();
+  FORMS.session.sync();
+  (next?.querySelector('.g-firearm') || $('s-add-gun')).focus();
+});
+
+$('s-guns').addEventListener('change', (e) => {
+  const li = e.target.closest('.trip-gun');
+  if (!li) return;
+  if (e.target.matches('.g-firearm')) {
+    li.dataset.firearm = e.target.value;
+    // Pick the only matching ammo, unless something else was already chosen.
+    const firstLine = li.querySelector('.trip-ammo');
+    firstLine.dataset.ammo = firstLine.querySelector('.l-ammo').value || FORMS.session.onlyAmmoFor(e.target.value);
+  }
+  if (e.target.matches('.l-ammo')) e.target.closest('.trip-ammo').dataset.ammo = e.target.value;
+  FORMS.session.sync();
 });
 
 $('session-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const { id } = editing;
-  const fields = {
-    firearmId: $('s-firearm').value, date: $('s-date').value,
-    rounds: Math.max(1, Math.floor(Number(val('s-rounds')) || 0)),
-    ammoId: $('s-ammo').value || null, malfunctions: Math.max(0, Math.floor(Number(val('s-malf')) || 0)),
-    location: val('s-location'), notes: val('s-notes'),
-  };
-  if (!fields.firearmId) { $('s-firearm').focus(); return; }
+  const gunEls = [...$('s-guns').children];
+  const missing = gunEls.find((li) => !li.querySelector('.g-firearm').value);
+  if (missing) { missing.querySelector('.g-firearm').focus(); return; }
+  const guns = gunEls.map((li) => {
+    const ammo = mergeAmmoLines([...li.querySelectorAll('.trip-ammo')].map((line) => ({
+      ammoId: line.querySelector('.l-ammo').value || null,
+      rounds: Math.max(1, Math.floor(Number(line.querySelector('.l-rounds').value) || 0)),
+    })));
+    return {
+      firearmId: li.querySelector('.g-firearm').value,
+      rounds: ammo.reduce((n, l) => n + l.rounds, 0),
+      malfunctions: Math.max(0, Math.floor(Number(li.querySelector('.g-malf').value) || 0)),
+      ammo,
+    };
+  });
+  const fields = { date: $('s-date').value, notes: val('s-notes'), guns };
   // Put back what an edited trip took, then take what it takes now.
   const old = state.sessions.find((x) => x.id === id);
-  const oldAmmo = old && state.ammo.find((a) => a.id === old.ammoId);
-  if (oldAmmo) oldAmmo.quantity += old.rounds;
-  const ammo = state.ammo.find((a) => a.id === fields.ammoId);
-  if (ammo) ammo.quantity = Math.max(0, ammo.quantity - fields.rounds);
+  if (old) putBackAmmo(state, old.guns);
+  takeAmmo(state, guns);
   if (old) Object.assign(old, fields);
   else state.sessions.push({ id: makeId(), ...fields });
   commit();
