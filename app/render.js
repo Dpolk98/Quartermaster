@@ -71,5 +71,4 @@ function renderDatalists() {
   fillDatalist('task-names', [...state.tasks.map((t) => t.name), ...COMMON_TASKS]);
   fillDatalist('part-names', [...state.parts.map((p) => p.name), ...COMMON_PARTS]);
   fillDatalist('location-list', [...state.firearms, ...state.parts, ...state.ammo].map((x) => x.location));
-  fillDatalist('range-locations', state.sessions.map((s) => s.location));
 }

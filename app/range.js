@@ -30,7 +30,6 @@ function sessionRow(s) {
       ...(one
         ? [['Rounds', num.format(one.rounds)], ['Ammo', ammoName(one.ammoId)]]
         : [...s.guns.map((g) => [escapeHtml(firearmName(g.firearmId)), gunLine(g)]), ['Total', plural(tripRounds(s), 'round')]]),
-      ['Where', escapeHtml(s.location)],
       ['Notes', escapeHtml(s.notes)],
     ],
   });
@@ -50,7 +49,6 @@ function tripGunRow(s, firearmId) {
       ['Rounds', num.format(g.rounds)],
       ['Ammo', ammoName(g.ammoId)],
       ['Also shot', escapeHtml(nameList(others))],
-      ['Where', escapeHtml(s.location)],
       ['Notes', escapeHtml(s.notes)],
     ],
   });

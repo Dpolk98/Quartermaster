@@ -143,7 +143,6 @@ FORMS.session = {
     $('session-title').textContent = id ? 'Edit Range Trip' : 'Log a Range Trip';
     $('s-save').textContent = id ? 'Save' : 'Log trip';
     $('s-date').value = s?.date || today();
-    $('s-location').value = s?.location || '';
     $('s-notes').value = s?.notes || '';
     $('s-guns').innerHTML = '';
     for (const g of s ? s.guns : [{ firearmId: first, ammoId: first ? this.onlyAmmoFor(first) : '' }]) this.addGun(g);
@@ -240,7 +239,7 @@ $('session-form').addEventListener('submit', (e) => {
   }));
   const missing = [...$('s-guns').children].find((li) => !li.querySelector('.g-firearm').value);
   if (missing) { missing.querySelector('.g-firearm').focus(); return; }
-  const fields = { date: $('s-date').value, location: val('s-location'), notes: val('s-notes'), guns };
+  const fields = { date: $('s-date').value, notes: val('s-notes'), guns };
   // Put back what an edited trip took, then take what it takes now.
   const old = state.sessions.find((x) => x.id === id);
   if (old) putBackAmmo(state, old.guns);
