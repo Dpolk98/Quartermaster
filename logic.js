@@ -132,6 +132,44 @@ function tasksByUrgency(data, today = new Date()) {
     .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || b.progress - a.progress);
 }
 
+// How many rounds a firearm goes through a day, from its range trips over
+// the last year (counted from its first trip, if that's more recent, and
+// never over fewer than 30 days). 0 with no trips in that time.
+function roundsPerDay(data, firearmId, today = new Date()) {
+  const from = toIsoDate(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
+  const trips = data.sessions.filter((s) => s.firearmId === firearmId && s.date >= from && s.date <= toIsoDate(today));
+  if (!trips.length) return 0;
+  const first = trips.reduce((d, s) => (s.date < d ? s.date : d), trips[0].date);
+  const days = Math.max(30, -daysUntil(first, today));
+  return trips.reduce((n, s) => n + s.rounds, 0) / days;
+}
+
+// Roughly how many days until a task is due: its date, or its rounds left
+// at the firearm's usual pace, whichever comes first. Negative when past
+// due; Infinity when there's no way to tell (rounds only, and no recent
+// trips to judge the pace by).
+function daysUntilDue(st, rate) {
+  const byDate = st.dueDate ? st.daysLeft : Infinity;
+  let byRounds = Infinity;
+  if (st.roundsLeft !== null) byRounds = st.roundsLeft <= 0 || rate > 0 ? st.roundsLeft / (rate || 1) : Infinity;
+  return Math.min(byDate, byRounds);
+}
+
+// A firearm's tasks, the one due soonest in time first (most overdue first
+// among those already due). Tasks whose timing can't be told come last,
+// fewest rounds left first.
+function tasksBySoonest(data, firearmId, today = new Date()) {
+  const rate = roundsPerDay(data, firearmId, today);
+  return data.tasks.filter((t) => t.firearmId === firearmId)
+    .map((task) => {
+      const st = { task, ...taskStatus(task, data, today) };
+      return { ...st, eta: daysUntilDue(st, rate) };
+    })
+    .sort((a, b) => a.eta - b.eta
+      || (a.roundsLeft ?? Infinity) - (b.roundsLeft ?? Infinity)
+      || b.progress - a.progress);
+}
+
 // Marks a task done: its count starts again from `date` and `rounds`.
 // Only moves it forward, so logging an older job doesn't undo a newer one.
 function markTaskDone(task, date, rounds) {
@@ -305,6 +343,7 @@ if (typeof module !== 'undefined') {
   module.exports = {
     FIREARM_TYPES, DEFAULT_SCHEDULE, CLEANING_TASK, toIsoDate, parseIsoDate, addMonths, daysUntil,
     roundCount, totalRoundsFired, roundsInYear, taskStatus, tasksByUrgency, markTaskDone,
+    roundsPerDay, tasksBySoonest,
     isLow, caliberKey, addRounds, ammoFor, normalize, validateBackup,
   };
 }

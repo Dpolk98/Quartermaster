@@ -97,3 +97,36 @@ test('adding rounds to ammo adds whole rounds and ignores bad amounts', () => {
   for (const bad of [0, -100, '', 'abc', null, NaN]) assert.equal(L.addRounds(a, bad), 0);
   assert.equal(a.quantity, 320);
 });
+
+test('the soonest service comes first, judging rounds by the firearm\'s pace', () => {
+  // 350 rounds over the 63 days since the first trip (Oct 1): about 5.6 a day.
+  const d = data({ tasks: [
+    // 90% of 1,500 used, 150 rounds left: about 27 days away
+    { id: 'big', firearmId: 'g19', name: 'Big', everyRounds: 1500, lastDate: '2025-01-01', lastRounds: 0 },
+    // a third of 150 used, 100 rounds left: about 18 days away
+    { id: 'spring', firearmId: 'g19', name: 'Spring', everyRounds: 150, lastDate: '2026-11-20', lastRounds: 1300 },
+    // by date: Dec 10, 7 days away
+    { id: 'date', firearmId: 'g19', name: 'Optic battery', everyMonths: 12, lastDate: '2025-12-10' },
+  ] });
+  assert.ok(Math.abs(L.roundsPerDay(d, 'g19', today) - 350 / 63) < 0.01);
+  assert.deepEqual(L.tasksBySoonest(d, 'g19', today).map((t) => t.task.id), ['date', 'spring', 'big']);
+  // Ranking by share used instead puts the 90%-used task ahead of the sooner one.
+  const urgency = L.tasksByUrgency(d, today).map((t) => t.task.id);
+  assert.ok(urgency.indexOf('big') < urgency.indexOf('spring'));
+});
+
+test('with no recent trips, dated tasks come before rounds-only ones', () => {
+  const d = data({ sessions: [], tasks: [
+    { id: 'r', firearmId: 'g19', name: 'By rounds', everyRounds: 500, lastDate: '2026-01-01', lastRounds: 900 },
+    { id: 'm', firearmId: 'g19', name: 'By months', everyMonths: 12, lastDate: '2026-06-01' },
+  ] });
+  assert.deepEqual(L.tasksBySoonest(d, 'g19', today).map((t) => t.task.id), ['m', 'r']);
+});
+
+test('an overdue task comes before one that is merely soon', () => {
+  const d = data({ tasks: [
+    { id: 'soon', firearmId: 'g19', name: 'Soon', everyMonths: 6, lastDate: '2026-06-10' },
+    { id: 'over', firearmId: 'g19', name: 'Over', everyRounds: 300, lastDate: '2026-09-01', lastRounds: 1000 },
+  ] });
+  assert.deepEqual(L.tasksBySoonest(d, 'g19', today).map((t) => t.task.id), ['over', 'soon']);
+});

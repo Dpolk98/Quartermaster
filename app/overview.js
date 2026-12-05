@@ -1,7 +1,8 @@
 // ---------- Rendering: Home ----------
 // Three numbers across the top (rounds fired, service due or coming up, low
 // stock), the backup reminder when it's time, then every firearm with its
-// round count and a ring that fills toward its next service.
+// round count and a ring that fills toward its next service: the one due
+// soonest in time (see tasksBySoonest in logic.js).
 
 function renderOverview() {
   const tasks = tasksByUrgency(state);
@@ -22,7 +23,7 @@ function renderOverview() {
 
   $('armory-count').textContent = state.firearms.length ? num.format(state.firearms.length) : '';
   $('firearm-grid').innerHTML = state.firearms.length
-    ? state.firearms.map((fa) => gunCard(fa, tasks.filter((t) => t.task.firearmId === fa.id)[0])).join('')
+    ? state.firearms.map((fa) => gunCard(fa, tasksBySoonest(state, fa.id)[0])).join('')
     : `<div class="card empty-card">
         <p class="settings-text">No firearms yet. Add your first one to start tracking its round count and service.</p>
         <button type="button" class="primary" data-open="firearm">Add a firearm</button>

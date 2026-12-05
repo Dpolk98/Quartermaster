@@ -72,7 +72,8 @@ function renderFirearm(page) {
     ? `<strong>${num.format(fa.baseRounds)}</strong> before tracking<br><strong>${num.format(total - fa.baseRounds)}</strong> logged since`
     : 'from your range log';
 
-  const tasks = tasksByUrgency(state).filter((t) => t.task.firearmId === fa.id);
+  // Soonest due first, the same order Home uses for its next service.
+  const tasks = tasksBySoonest(state, fa.id);
   $('fa-service-dot').hidden = !tasks.some((t) => t.status !== 'ok');
   $('fa-service-dot').className = `tab-dot ${tasks.some((t) => t.status === 'due') ? 'due' : 'soon'}`;
   for (const t of FA_TABS) {
@@ -102,7 +103,7 @@ function renderFirearm(page) {
   $('fa-last-card').hidden = !trips.length;
   $('fa-last').innerHTML = trips.length ? sessionRow(trips[0], { showFirearm: false }) : '';
 
-  // Service: its tasks, what's due first.
+  // Service: its tasks, soonest due first.
   $('fa-tasks').innerHTML = tasks.map(({ task, ...st }) => taskRow(task, st, { showFirearm: false })).join('');
   $('fa-tasks-empty').hidden = tasks.length > 0;
 
