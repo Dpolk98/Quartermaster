@@ -167,7 +167,7 @@ FORMS.session = {
       </div>
       <div class="ammo-cols" aria-hidden="true"><span class="ammo-col-name">Ammo used</span><span>Rounds</span></div>
       <ul class="trip-ammos"></ul>
-      <button type="button" class="add-ammo">${icon('plus')}<span>Add another ammo</span></button>
+      <button type="button" class="add-ammo">${icon('plus')}<span>Add more ammo</span></button>
       <label class="g-malf-label"><span>Malfunctions <span class="optional">(optional)</span></span>
         <input class="g-malf" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="0" value="${g.malfunctions || ''}">
       </label>`;
