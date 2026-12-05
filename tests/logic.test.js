@@ -87,3 +87,13 @@ test('validateBackup accepts an export and turns away other files', () => {
   assert.ok(problems.some((p) => /no name/.test(p)));
   assert.ok(problems.length <= 4);
 });
+
+test('adding rounds to ammo adds whole rounds and ignores bad amounts', () => {
+  const a = { quantity: 250 };
+  assert.equal(L.addRounds(a, 50), 50);
+  assert.equal(a.quantity, 300);
+  assert.equal(L.addRounds(a, '20.9'), 20);
+  assert.equal(a.quantity, 320);
+  for (const bad of [0, -100, '', 'abc', null, NaN]) assert.equal(L.addRounds(a, bad), 0);
+  assert.equal(a.quantity, 320);
+});

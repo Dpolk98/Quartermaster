@@ -617,6 +617,22 @@
     </form>
   </dialog>
 
+  <!-- Add rounds to ammo already on the list -->
+  <dialog id="restock-dialog" class="restock-dialog" aria-labelledby="restock-title">
+    <form id="restock-form" autocomplete="off">
+      <h2 id="restock-title">Add Rounds</h2>
+      <label>Rounds to add
+        <input id="restock-qty" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 50">
+      </label>
+      <div class="step-chips" id="restock-steps" role="group" aria-label="Quick amounts"></div>
+      <p class="hint restock-total" id="restock-total" aria-live="polite"></p>
+      <div class="actions grab-actions">
+        <button type="button" data-close>Cancel</button>
+        <button type="submit" class="primary" id="restock-save">Add</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Shown once, when this browser has no saved data -->
   <dialog id="welcome-dialog" aria-labelledby="welcome-title">
     <div id="welcome-ask">

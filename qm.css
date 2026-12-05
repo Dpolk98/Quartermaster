@@ -43,6 +43,13 @@
 }
 .supply-group-title .count { font-weight: 400; }
 
+/* Add rounds pop-up */
+.restock-dialog { width: min(420px, calc(100vw - 32px)); }
+.restock-dialog label { margin-top: 12px; }
+.step-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.step-chip { padding: 6px 12px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.restock-total { margin: 12px 0 0; }
+
 /* Pop-up forms */
 .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
 @media (max-width: 480px) { .form-grid { grid-template-columns: 1fr; } }

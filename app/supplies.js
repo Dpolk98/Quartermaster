@@ -58,7 +58,8 @@ function ammoRow(a) {
   return row({
     kind: 'ammo', id: a.id, title: a.name || a.caliber,
     badges: isLow(a) ? badge('soon', 'Low stock') : '',
-    actions: [EDIT, DELETE],
+    actions: [{ act: 'restock', label: 'Add rounds', sym: '+' }, EDIT, DELETE],
+    extra: `<div class="row-tools"><button type="button" class="done-btn" data-act="restock" aria-label="Add rounds to ${escapeHtml(ammoLabel(a))}">${icon('plus')}Add rounds</button></div>`,
     facts: [
       ['Rounds', `${num.format(a.quantity)}${a.min !== null ? ` <span class="est">(alert at ${num.format(a.min)})</span>` : ''}`],
       ['Use', AMMO_USES[a.use] || ''],
@@ -91,9 +92,62 @@ function renderAmmo() {
 ROW_ACTIONS.ammo = (act, id) => {
   const a = state.ammo.find((x) => x.id === id);
   if (act === 'edit') openForm('ammo', id);
+  if (act === 'restock') openRestock(id);
   if (act !== 'del') return false;
   if (!confirm(`Delete “${ammoLabel(a)}”? Range trips that used it keep their round counts.`)) return false;
   state.ammo = state.ammo.filter((x) => x.id !== id);
   for (const s of state.sessions) if (s.ammoId === id) s.ammoId = null;
   return true;
 };
+
+// ---------- Add rounds ----------
+// A quick way to log a new box or case on an ammo entry you already have,
+// without opening the whole Edit form.
+
+const RESTOCK_STEPS = [20, 50, 100, 250, 500, 1000];
+let restocking = null; // the ammo entry's id while the pop-up is open
+
+function openRestock(id) {
+  const a = state.ammo.find((x) => x.id === id);
+  if (!a) return;
+  restocking = id;
+  $('restock-title').textContent = `Add Rounds: ${ammoLabel(a)}`;
+  $('restock-qty').value = '';
+  updateRestockTotal();
+  $('restock-dialog').showModal();
+  $('restock-qty').focus();
+}
+
+function restockAmount() {
+  const n = Math.floor(Number($('restock-qty').value));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function updateRestockTotal() {
+  const a = state.ammo.find((x) => x.id === restocking);
+  if (!a) return;
+  const n = restockAmount();
+  $('restock-total').innerHTML = n
+    ? `${num.format(a.quantity)} on hand → <strong>${plural(a.quantity + n, 'round')}</strong>`
+    : `${plural(a.quantity, 'round')} on hand now.`;
+  $('restock-save').disabled = !n;
+}
+
+$('restock-steps').innerHTML = RESTOCK_STEPS.map((n) => `<button type="button" class="step-chip" data-step="${n}">+${num.format(n)}</button>`).join('');
+$('restock-steps').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-step]');
+  if (!b) return;
+  $('restock-qty').value = restockAmount() + Number(b.dataset.step);
+  updateRestockTotal();
+});
+$('restock-qty').addEventListener('input', updateRestockTotal);
+$('restock-form').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) $('restock-dialog').close(); });
+$('restock-dialog').addEventListener('close', () => { restocking = null; });
+$('restock-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const a = state.ammo.find((x) => x.id === restocking);
+  if (!a || !addRounds(a, restockAmount())) return;
+  if (!saveState()) return;
+  $('restock-dialog').close();
+  render();
+});
