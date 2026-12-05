@@ -3,8 +3,10 @@
 //
 // Saved data (see normalize) is one object:
 //   firearms:    [{ id, name, make, model, type, caliber, serial, acquired, baseRounds, price, location, notes, added }]
-//   sessions:    [{ id, date, location, notes, guns: [{ firearmId, rounds, ammoId, malfunctions }] }]
-//                range trips, each with every firearm shot on it
+//   sessions:    [{ id, date, location, notes, guns: [{ firearmId, rounds, malfunctions, ammo: [{ ammoId, rounds }] }] }]
+//                range trips, each with every firearm shot on it and the ammo it
+//                went through (ammoId null: not from the ammo list); a firearm's
+//                rounds are its ammo lines added up
 //   tasks:       [{ id, firearmId, name, everyRounds, everyMonths, lastDate, lastRounds, notes }]
 //   maintenance: [{ id, firearmId, taskId, name, date, rounds, notes, partsUsed: [{ partId, qty }] }]
 //   parts:       [{ id, name, firearmId, quantity, min, number, location, notes }]
@@ -75,7 +77,7 @@ const toOptionalCount = (v) => (v === '' || v === null || v === undefined || !(N
 // ---------- Range trips ----------
 
 // Every firearm's part of every trip, as { tripId, date, firearmId, rounds,
-// ammoId, malfunctions }, or only one firearm's when given.
+// malfunctions, ammo }, or only one firearm's when given.
 function gunEntries(data, firearmId = null) {
   const out = [];
   for (const s of data.sessions) {
@@ -92,16 +94,27 @@ const tripHas = (s, firearmId) => s.guns.some((g) => g.firearmId === firearmId);
 // putBackAmmo undoes that (for an edit or a delete), for the whole trip or
 // only some of its firearms.
 function takeAmmo(data, guns) {
-  for (const g of guns) {
-    const a = data.ammo.find((x) => x.id === g.ammoId);
-    if (a) a.quantity = Math.max(0, a.quantity - g.rounds);
+  for (const line of guns.flatMap((g) => g.ammo)) {
+    const a = data.ammo.find((x) => x.id === line.ammoId);
+    if (a) a.quantity = Math.max(0, a.quantity - line.rounds);
   }
 }
 function putBackAmmo(data, guns) {
-  for (const g of guns) {
-    const a = data.ammo.find((x) => x.id === g.ammoId);
-    if (a) a.quantity += g.rounds;
+  for (const line of guns.flatMap((g) => g.ammo)) {
+    const a = data.ammo.find((x) => x.id === line.ammoId);
+    if (a) a.quantity += line.rounds;
   }
+}
+
+// Ammo lines with the same ammo (or two "not from my list" lines) become one.
+function mergeAmmoLines(lines) {
+  const out = [];
+  for (const l of lines) {
+    const same = out.find((x) => x.ammoId === l.ammoId);
+    if (same) same.rounds += l.rounds;
+    else out.push({ ammoId: l.ammoId, rounds: l.rounds });
+  }
+  return out;
 }
 
 // Takes a firearm off every trip; trips left with no firearm go too.
@@ -300,27 +313,28 @@ function normalize(data = {}) {
   }));
   const taskIds = new Set(tasks.map((t) => t.id));
   // Trips saved before a trip could hold several firearms kept one firearm's
-  // details on the trip itself; they become a trip with that one firearm.
-  // A firearm listed twice on a trip is counted once, its rounds added up.
+  // details on the trip itself, and firearms saved before they could use
+  // several kinds of ammo kept one ammoId; both load as one-item lists.
+  // A firearm listed twice on a trip is counted once, its ammo put together.
   const sessions = list(data.sessions).filter((s) => isIsoDate(s.date)).map((s) => {
     const guns = [];
     for (const g of list(Array.isArray(s.guns) ? s.guns : [s])) {
-      if (!ids.has(g.firearmId) || !toCount(g.rounds)) continue;
-      const entry = {
-        firearmId: g.firearmId,
-        rounds: toCount(g.rounds),
-        ammoId: ammoIds.has(g.ammoId) ? g.ammoId : null,
-        malfunctions: toCount(g.malfunctions),
-      };
-      const same = guns.find((x) => x.firearmId === entry.firearmId);
-      if (!same) guns.push(entry);
-      else {
-        same.rounds += entry.rounds;
-        same.malfunctions += entry.malfunctions;
-        same.ammoId = same.ammoId || entry.ammoId;
-      }
+      if (!ids.has(g.firearmId)) continue;
+      const lines = list(Array.isArray(g.ammo) ? g.ammo : [{ ammoId: g.ammoId, rounds: g.rounds }])
+        .filter((l) => toCount(l.rounds))
+        .map((l) => ({ ammoId: ammoIds.has(l.ammoId) ? l.ammoId : null, rounds: toCount(l.rounds) }));
+      if (!lines.length) continue;
+      const same = guns.find((x) => x.firearmId === g.firearmId);
+      if (same) {
+        same.ammo.push(...lines);
+        same.malfunctions += toCount(g.malfunctions);
+      } else guns.push({ firearmId: g.firearmId, malfunctions: toCount(g.malfunctions), ammo: lines });
     }
-    return { id: idOf(s.id), date: s.date, location: str(s.location, 60), notes: str(s.notes), guns };
+    for (const g of guns) {
+      g.ammo = mergeAmmoLines(g.ammo);
+      g.rounds = g.ammo.reduce((n, l) => n + l.rounds, 0);
+    }
+    return { id: idOf(s.id), date: s.date, location: str(s.location, 60), notes: str(s.notes), guns: guns.map(({ firearmId, rounds, malfunctions, ammo: lines }) => ({ firearmId, rounds, malfunctions, ammo: lines })) };
   }).filter((s) => s.guns.length);
   const maintenance = list(data.maintenance).filter((m) => ids.has(m.firearmId) && isIsoDate(m.date)).map((m) => ({
     id: idOf(m.id),
@@ -380,7 +394,8 @@ function validateBackup(data) {
     if (!isPlainObject(s)) { itemProblems.push(`Range trip ${n + 1} isn’t a range trip.`); return; }
     if (!isIsoDate(s.date)) itemProblems.push(`Range trip ${n + 1} has a date that isn’t a date.`);
     if (s.guns !== undefined && !Array.isArray(s.guns)) itemProblems.push(`Range trip ${n + 1} has a damaged list of firearms.`);
-    else if ((s.guns || [s]).some((g) => !isPlainObject(g) || !isNumberLike(g.rounds))) itemProblems.push(`Range trip ${n + 1} has a round count that isn’t a number.`);
+    else if ((s.guns || [s]).some((g) => !isPlainObject(g) || !isNumberLike(g.rounds)
+      || (g.ammo !== undefined && (!Array.isArray(g.ammo) || g.ammo.some((l) => !isPlainObject(l) || !isNumberLike(l.rounds)))))) itemProblems.push(`Range trip ${n + 1} has a round count that isn’t a number.`);
   });
   for (const key of ['parts', 'ammo']) {
     (data[key] || []).forEach((p, n) => {
@@ -397,7 +412,7 @@ if (typeof module !== 'undefined') {
     FIREARM_TYPES, DEFAULT_SCHEDULE, CLEANING_TASK, toIsoDate, parseIsoDate, addMonths, daysUntil,
     roundCount, totalRoundsFired, roundsInYear, taskStatus, tasksByUrgency, markTaskDone,
     roundsPerDay, tasksBySoonest,
-    gunEntries, tripRounds, tripMalfunctions, tripHas, takeAmmo, putBackAmmo, removeFirearmFromTrips,
+    gunEntries, tripRounds, tripMalfunctions, tripHas, takeAmmo, putBackAmmo, mergeAmmoLines, removeFirearmFromTrips,
     isLow, caliberKey, addRounds, ammoFor, normalize, validateBackup,
   };
 }

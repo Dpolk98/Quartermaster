@@ -10,9 +10,16 @@ function ammoName(ammoId) {
   return ammo ? escapeHtml(ammoLabel(ammo)) : '';
 }
 
+// The ammo a firearm went through: its name when there's one kind,
+// "150 Federal 115gr, 50 Hornady" when there are several.
+function ammoSummary(g) {
+  if (g.ammo.length === 1) return ammoName(g.ammo[0].ammoId);
+  return g.ammo.map((l) => `${num.format(l.rounds)} ${ammoName(l.ammoId) || 'other'}`).join(', ');
+}
+
 // One firearm's part of a trip on a line: "200 rounds · Federal 9mm · 1 malfunction".
 function gunLine(g) {
-  return [plural(g.rounds, 'round'), ammoName(g.ammoId), g.malfunctions ? plural(g.malfunctions, 'malfunction') : '']
+  return [plural(g.rounds, 'round'), ammoSummary(g), g.malfunctions ? plural(g.malfunctions, 'malfunction') : '']
     .filter(Boolean).map((x) => (x.startsWith('<') ? x : escapeHtml(x))).join(' · ');
 }
 
@@ -28,7 +35,7 @@ function sessionRow(s) {
     actions: [EDIT, DELETE],
     facts: [
       ...(one
-        ? [['Rounds', num.format(one.rounds)], ['Ammo', ammoName(one.ammoId)]]
+        ? [['Rounds', num.format(one.rounds)], ['Ammo', ammoSummary(one)]]
         : [...s.guns.map((g) => [escapeHtml(firearmName(g.firearmId)), gunLine(g)]), ['Total', plural(tripRounds(s), 'round')]]),
       ['Notes', escapeHtml(s.notes)],
     ],
@@ -47,7 +54,7 @@ function tripGunRow(s, firearmId) {
     actions: [EDIT, DELETE],
     facts: [
       ['Rounds', num.format(g.rounds)],
-      ['Ammo', ammoName(g.ammoId)],
+      ['Ammo', ammoSummary(g)],
       ['Also shot', escapeHtml(nameList(others))],
       ['Notes', escapeHtml(s.notes)],
     ],

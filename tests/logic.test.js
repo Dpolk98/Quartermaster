@@ -137,7 +137,7 @@ test('a trip saved with one firearm on it loads as a trip with that firearm', ()
     ammo: [{ id: 'a1', caliber: '9mm', quantity: 100 }],
     sessions: [{ id: 's1', firearmId: 'g19', date: '2026-10-01', rounds: 200, ammoId: 'a1', malfunctions: 2, location: 'Range', notes: 'ok' }],
   });
-  assert.deepEqual(d.sessions, [{ id: 's1', date: '2026-10-01', location: 'Range', notes: 'ok', guns: [{ firearmId: 'g19', rounds: 200, ammoId: 'a1', malfunctions: 2 }] }]);
+  assert.deepEqual(d.sessions, [{ id: 's1', date: '2026-10-01', location: 'Range', notes: 'ok', guns: [{ firearmId: 'g19', rounds: 200, malfunctions: 2, ammo: [{ ammoId: 'a1', rounds: 200 }] }] }]);
   assert.deepEqual(L.normalize(d).sessions, d.sessions); // loads the same again
 });
 
@@ -152,7 +152,7 @@ test('a trip with several firearms counts each one’s rounds toward that firear
   });
   assert.equal(d.sessions.length, 2); // a trip with no firearm left is dropped
   assert.equal(d.sessions[0].guns.length, 2); // the removed firearm is left out
-  assert.deepEqual(d.sessions[1].guns, [{ firearmId: 'ar', rounds: 50, ammoId: null, malfunctions: 0 }]); // listed twice, added up
+  assert.deepEqual(d.sessions[1].guns, [{ firearmId: 'ar', rounds: 50, malfunctions: 0, ammo: [{ ammoId: null, rounds: 50 }] }]); // listed twice, added up
   assert.equal(L.roundCount(d, 'g19'), 110);
   assert.equal(L.roundCount(d, 'ar'), 110);
   assert.equal(L.roundCount(d, 'ar', '2026-11-10'), 60);
@@ -168,7 +168,7 @@ test('a trip takes each firearm’s rounds off its own ammo, and puts them back'
     firearms: [{ id: 'g19', name: 'Pistol' }, { id: 'ar', name: 'Rifle' }],
     ammo: [{ id: 'nine', caliber: '9mm', quantity: 500 }, { id: 'five', caliber: '5.56', quantity: 50 }],
   });
-  const guns = [{ firearmId: 'g19', rounds: 100, ammoId: 'nine' }, { firearmId: 'ar', rounds: 80, ammoId: 'five' }];
+  const guns = [{ firearmId: 'g19', ammo: [{ ammoId: 'nine', rounds: 100 }] }, { firearmId: 'ar', ammo: [{ ammoId: 'five', rounds: 80 }] }];
   L.takeAmmo(d, guns);
   assert.deepEqual(d.ammo.map((a) => a.quantity), [400, 0]);
   L.putBackAmmo(d, guns.slice(0, 1));
@@ -193,4 +193,21 @@ test('a backup with a trip whose firearms list is damaged is turned away', () =>
   assert.deepEqual(L.validateBackup({ ...base, sessions: [{ date: '2026-01-01', guns: [{ firearmId: 'a', rounds: 5 }] }] }), []);
   assert.equal(L.validateBackup({ ...base, sessions: [{ date: '2026-01-01', guns: 'x' }] }).length, 1);
   assert.equal(L.validateBackup({ ...base, sessions: [{ date: '2026-01-01', guns: [{ rounds: 'lots' }] }] }).length, 1);
+});
+
+test('one firearm can go through several kinds of ammo on a trip', () => {
+  const d = L.normalize({
+    firearms: [{ id: 'g19', name: 'Pistol' }],
+    ammo: [{ id: 'fmj', caliber: '9mm', quantity: 500 }, { id: 'hp', caliber: '9mm', quantity: 50 }],
+    sessions: [{ id: 't', date: '2026-11-01', guns: [{ firearmId: 'g19', ammo: [
+      { ammoId: 'fmj', rounds: 150 }, { ammoId: 'hp', rounds: 20 }, { ammoId: 'fmj', rounds: 50 }, { ammoId: 'gone', rounds: 10 }, { ammoId: 'hp', rounds: 0 },
+    ] }] }],
+  });
+  const g = d.sessions[0].guns[0];
+  assert.deepEqual(g.ammo, [{ ammoId: 'fmj', rounds: 200 }, { ammoId: 'hp', rounds: 20 }, { ammoId: null, rounds: 10 }]);
+  assert.equal(g.rounds, 230);
+  assert.equal(L.roundCount(d, 'g19'), 230);
+  L.takeAmmo(d, d.sessions[0].guns);
+  assert.deepEqual(d.ammo.map((a) => a.quantity), [300, 30]);
+  assert.equal(L.validateBackup({ firearms: [{ id: 'a', name: 'A' }], sessions: [{ date: '2026-01-01', guns: [{ firearmId: 'a', ammo: 'x' }] }] }).length, 1);
 });

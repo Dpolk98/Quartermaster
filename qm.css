@@ -60,9 +60,24 @@ dialog form { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-beha
 .trip-gun-head select { flex: 1; min-width: 0; font-weight: 600; }
 .trip-gun-head .icon-btn { flex: none; width: 36px; height: 36px; }
 .trip-gun-head .icon-btn svg { width: 18px; height: 18px; }
-.trip-gun-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-top: 8px; }
-.trip-gun-fields input, .trip-gun-fields select { width: 100%; }
-.trip-gun-fields .wide { grid-column: 1 / -1; }
+.ammo-cols, .trip-ammo { display: grid; grid-template-columns: minmax(0, 1fr) 72px 36px; gap: 8px; align-items: center; }
+.ammo-cols { margin-top: 10px; font-size: .8rem; color: var(--muted); }
+.trip-ammos { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.trip-ammo select, .trip-ammo input { width: 100%; min-width: 0; }
+.trip-ammo .icon-btn { width: 36px; height: 36px; }
+.trip-ammo .icon-btn svg { width: 18px; height: 18px; }
+.no-ammo-list .ammo-cols { display: block; }
+.no-ammo-list .ammo-col-name { display: none; }
+.no-ammo-list .trip-ammo { grid-template-columns: minmax(0, 1fr); }
+.add-ammo {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 8px;
+  min-height: 40px; padding: 6px; border: 1.5px dashed var(--border); border-radius: 8px;
+  background: transparent; color: var(--muted); font-size: .8rem;
+}
+.add-ammo svg { width: 18px; height: 18px; color: var(--accent); }
+.add-ammo:hover, .add-ammo:focus-visible { border-color: var(--accent); color: var(--text); }
+.g-malf-label { margin-top: 10px; }
+.g-malf-label input { width: 100%; }
 .add-gun {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   width: 100%; min-height: 64px; padding: 8px; border: 2px dashed var(--border); border-radius: 10px;
@@ -70,7 +85,7 @@ dialog form { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-beha
 }
 .add-gun svg { width: 28px; height: 28px; color: var(--accent); }
 .add-gun:hover, .add-gun:focus-visible { border-color: var(--accent); color: var(--text); }
-.add-gun[hidden], .trip-gun [hidden] { display: none; }
+.add-gun[hidden], .trip-gun [hidden] { display: none !important; }
 #m-task + #m-name { margin-top: 6px; }
 .parts-used { border: 1px solid var(--border); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 12px; }
 .parts-used legend { font-size: .8rem; color: var(--muted); padding: 0 4px; }
