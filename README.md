@@ -67,4 +67,4 @@ npm test
 
 Everything is saved in the browser's `localStorage` under `quartermaster:v1`. The theme is kept under `quartermaster:theme`, open menu groups under `quartermaster:nav-groups`, backup reminder details under `quartermaster:backup`, the tip invite under `quartermaster:tip`, and the install prompt under `quartermaster:install`. Only `quartermaster:v1` goes into backups. Backups include serial numbers, so keep the file somewhere private.
 
-The app icon (`icons/icon.svg`, a green crosshair on white) is drawn as SVG; the PNGs next to it are rendered from it.
+The app icon (`icons/icon.svg`, an amber crosshair on near-black, matching the default theme) is drawn as SVG; the PNGs next to it are rendered from it.
