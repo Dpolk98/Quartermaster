@@ -32,6 +32,14 @@ function firearmOptions(selected, { blank = '' } = {}) {
     + state.firearms.map((f) => `<option value="${f.id}" ${f.id === selected ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
 }
 
+// The firearm whose page a new entry was started from, if it was (its own
+// buttons, a task's Mark done, or the + sheet there). Its forms then skip
+// asking which firearm.
+function fromFirearmPage(preset) {
+  const pageId = currentPage().firearmId;
+  return pageId && preset.firearmId === pageId ? firearmById(pageId) : null;
+}
+
 const val = (id) => $(id).value.trim();
 const optNum = (id) => (val(id) === '' ? null : Number(val(id)));
 
@@ -185,7 +193,7 @@ FORMS.task = {
     const t = state.tasks.find((x) => x.id === id) || {};
     const firearmId = t.firearmId || preset.firearmId || state.firearms[0].id;
     // Added from a firearm's page, the task is for that firearm: no need to ask.
-    const fixed = !id && preset.firearmId && firearmById(preset.firearmId);
+    const fixed = !id && fromFirearmPage(preset);
     $('task-title').textContent = id ? 'Edit Service Task' : fixed ? `Add a Service Task: ${fixed.name}` : 'Add a Service Task';
     $('t-save').textContent = id ? 'Save' : 'Add';
     $('t-firearm').innerHTML = firearmOptions(firearmId);
@@ -238,9 +246,12 @@ FORMS.maint = {
   fill(id, preset) {
     const m = state.maintenance.find((x) => x.id === id) || {};
     const firearmId = m.firearmId || preset.firearmId || state.firearms[0].id;
-    $('maint-title').textContent = id ? 'Edit Maintenance' : 'Log Maintenance';
+    // Logged from a firearm's own page, it's for that firearm: no need to ask.
+    const fixed = !id && fromFirearmPage(preset);
+    $('maint-title').textContent = id ? 'Edit Service' : fixed ? `Log Service: ${fixed.name}` : 'Log Service';
     $('m-save').textContent = id ? 'Save' : 'Log it';
     $('m-firearm').innerHTML = firearmOptions(firearmId);
+    $('m-firearm').closest('label').hidden = Boolean(fixed);
     $('m-date').value = m.date || today();
     $('m-notes').value = m.notes || '';
     $('m-name').value = m.name || '';
