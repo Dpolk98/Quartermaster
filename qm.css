@@ -72,8 +72,13 @@ dialog form { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-beha
    nothing is split into segments or digit tiles.
    ===================================================================== */
 
-:root { --tabbar-h: 70px; }
-body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+:root {
+  --tabbar-h: 70px;
+  /* Room under the tabs for the iPhone's rounded corners and home bar:
+     the phone's own safe area, and never less than 16px. */
+  --tabbar-pad: max(16px, env(safe-area-inset-bottom));
+}
+body { padding-bottom: calc(var(--tabbar-h) + var(--tabbar-pad)); }
 main { max-width: 720px; padding-top: max(12px, env(safe-area-inset-top)); }
 
 /* ---------- Page heading, with the menu button at the right ---------- */
@@ -128,7 +133,7 @@ main { max-width: 720px; padding-top: max(12px, env(safe-area-inset-top)); }
 /* ---------- Bottom tab bar ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 8px 8px env(safe-area-inset-bottom);
+  height: calc(var(--tabbar-h) + var(--tabbar-pad)); padding: 10px max(8px, env(safe-area-inset-left)) var(--tabbar-pad) max(8px, env(safe-area-inset-right));
   display: flex; justify-content: space-around; align-items: flex-start;
   background: var(--surface); border-top: 1px solid var(--border);
 }
@@ -339,3 +344,4 @@ dialog.sheet {
 @media screen {
   html[data-theme="contrast"] :is(.tab, .fa-back, .kpi) { text-decoration: none; }
 }
+.drawer { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }

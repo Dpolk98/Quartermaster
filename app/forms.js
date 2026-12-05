@@ -18,7 +18,7 @@ function openForm(kind, id = null, preset = {}) {
   form.fill(id, preset);
   $(`${form.dialog}`).querySelector(`[id$="-delete"]`).hidden = !id;
   $(form.dialog).showModal();
-  $(form.dialog).querySelector('input:not([type=hidden]):not([hidden]), select')?.focus();
+  [...$(form.dialog).querySelectorAll('input:not([type=hidden]), select')].find((el) => el.getClientRects().length)?.focus();
 }
 
 function closeForm() {
@@ -184,9 +184,12 @@ FORMS.task = {
   fill(id, preset) {
     const t = state.tasks.find((x) => x.id === id) || {};
     const firearmId = t.firearmId || preset.firearmId || state.firearms[0].id;
-    $('task-title').textContent = id ? 'Edit Maintenance Task' : 'Add a Maintenance Task';
+    // Added from a firearm's page, the task is for that firearm: no need to ask.
+    const fixed = !id && preset.firearmId && firearmById(preset.firearmId);
+    $('task-title').textContent = id ? 'Edit Service Task' : fixed ? `Add a Service Task: ${fixed.name}` : 'Add a Service Task';
     $('t-save').textContent = id ? 'Save' : 'Add';
     $('t-firearm').innerHTML = firearmOptions(firearmId);
+    $('t-firearm').closest('label').hidden = Boolean(fixed);
     $('t-name').value = t.name || '';
     $('t-rounds').value = t.everyRounds || '';
     $('t-months').value = t.everyMonths || '';
