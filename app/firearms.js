@@ -32,11 +32,14 @@ $('firearm-search').addEventListener('input', renderFirearms);
 // log; its spare parts stay, as general parts.
 function deleteFirearm(id) {
   const fa = firearmById(id);
-  const trips = state.sessions.filter((s) => s.firearmId === id).length;
-  const extra = trips ? ` Its ${plural(trips, 'range trip')} and maintenance history will be removed too.` : '';
+  const trips = state.sessions.filter((s) => tripHas(s, id));
+  const shared = trips.filter((s) => s.guns.length > 1).length;
+  const extra = trips.length
+    ? ` Its ${plural(trips.length, 'range trip')} and maintenance history will be removed too${shared ? ` (${plural(shared, 'trip')} with other firearms stay logged for them)` : ''}.`
+    : '';
   if (!confirm(`Delete “${fa.name}”?${extra} This can’t be undone, unless you have a backup.`)) return false;
   state.firearms = state.firearms.filter((f) => f.id !== id);
-  state.sessions = state.sessions.filter((s) => s.firearmId !== id);
+  removeFirearmFromTrips(state, id);
   state.tasks = state.tasks.filter((t) => t.firearmId !== id);
   state.maintenance = state.maintenance.filter((m) => m.firearmId !== id);
   for (const p of state.parts) if (p.firearmId === id) p.firearmId = null;
@@ -99,9 +102,9 @@ function renderFirearm(page) {
     ? `No ${fa.caliber} on your ammo list yet.`
     : 'Add a caliber to this firearm to see the ammo that fits it.';
 
-  const trips = state.sessions.filter((x) => x.firearmId === fa.id).sort((a, b) => b.date.localeCompare(a.date));
+  const trips = state.sessions.filter((x) => tripHas(x, fa.id)).sort((a, b) => b.date.localeCompare(a.date));
   $('fa-last-card').hidden = !trips.length;
-  $('fa-last').innerHTML = trips.length ? sessionRow(trips[0], { showFirearm: false }) : '';
+  $('fa-last').innerHTML = trips.length ? tripGunRow(trips[0], fa.id) : '';
 
   // Service: its tasks, soonest due first.
   $('fa-tasks').innerHTML = tasks.map(({ task, ...st }) => taskRow(task, st, { showFirearm: false })).join('');
@@ -114,7 +117,7 @@ function renderFirearm(page) {
 
   // Log: range trips and service together, newest first, grouped by year.
   const history = [
-    ...trips.map((x) => ({ date: x.date, html: sessionRow(x, { showFirearm: false }) })),
+    ...trips.map((x) => ({ date: x.date, html: tripGunRow(x, fa.id) })),
     ...state.maintenance.filter((m) => m.firearmId === fa.id).map((m) => ({ date: m.date, html: maintRow(m, { showFirearm: false }) })),
   ].sort((a, b) => b.date.localeCompare(a.date));
   let year = '';

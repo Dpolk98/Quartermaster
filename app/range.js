@@ -1,15 +1,55 @@
 // ---------- Rendering: Range Log ----------
 
-function sessionRow(s, { showFirearm = true } = {}) {
-  const ammo = state.ammo.find((a) => a.id === s.ammoId);
+// "A", "A and B", "A, B and C".
+function nameList(names) {
+  return names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+function ammoName(ammoId) {
+  const ammo = state.ammo.find((a) => a.id === ammoId);
+  return ammo ? escapeHtml(ammoLabel(ammo)) : '';
+}
+
+// One firearm's part of a trip on a line: "200 rounds · Federal 9mm · 1 malfunction".
+function gunLine(g) {
+  return [plural(g.rounds, 'round'), ammoName(g.ammoId), g.malfunctions ? plural(g.malfunctions, 'malfunction') : '']
+    .filter(Boolean).map((x) => (x.startsWith('<') ? x : escapeHtml(x))).join(' · ');
+}
+
+// A trip on the Range Log. One firearm reads as before; several get a line
+// each, then the trip's total.
+function sessionRow(s) {
+  const malf = tripMalfunctions(s);
+  const one = s.guns.length === 1 ? s.guns[0] : null;
   return row({
     kind: 'session', id: s.id,
-    title: showFirearm ? `${formatDate(s.date)} · ${firearmName(s.firearmId)}` : `Range trip · ${formatDate(s.date)}`,
-    badges: s.malfunctions ? badge('soon', plural(s.malfunctions, 'malfunction')) : '',
+    title: `${formatDate(s.date)} · ${nameList(s.guns.map((g) => firearmName(g.firearmId)))}`,
+    badges: malf ? badge('soon', plural(malf, 'malfunction')) : '',
     actions: [EDIT, DELETE],
     facts: [
-      ['Rounds', num.format(s.rounds)],
-      ['Ammo', ammo ? escapeHtml(ammoLabel(ammo)) : ''],
+      ...(one
+        ? [['Rounds', num.format(one.rounds)], ['Ammo', ammoName(one.ammoId)]]
+        : [...s.guns.map((g) => [escapeHtml(firearmName(g.firearmId)), gunLine(g)]), ['Total', plural(tripRounds(s), 'round')]]),
+      ['Where', escapeHtml(s.location)],
+      ['Notes', escapeHtml(s.notes)],
+    ],
+  });
+}
+
+// A trip on one firearm's page: that firearm's rounds and ammo, and what
+// else was shot that day.
+function tripGunRow(s, firearmId) {
+  const g = s.guns.find((x) => x.firearmId === firearmId);
+  const others = s.guns.filter((x) => x !== g).map((x) => firearmName(x.firearmId));
+  return row({
+    kind: 'tripgun', id: `${s.id}~${firearmId}`,
+    title: `Range trip · ${formatDate(s.date)}`,
+    badges: g.malfunctions ? badge('soon', plural(g.malfunctions, 'malfunction')) : '',
+    actions: [EDIT, DELETE],
+    facts: [
+      ['Rounds', num.format(g.rounds)],
+      ['Ammo', ammoName(g.ammoId)],
+      ['Also shot', escapeHtml(nameList(others))],
       ['Where', escapeHtml(s.location)],
       ['Notes', escapeHtml(s.notes)],
     ],
@@ -21,14 +61,14 @@ function renderRange() {
   $('range-year').textContent = num.format(roundsInYear(state, year));
   $('range-year-label').textContent = `Rounds in ${year}`;
   $('range-trips').textContent = num.format(state.sessions.length);
-  $('range-malf').textContent = num.format(state.sessions.reduce((n, s) => n + s.malfunctions, 0));
+  $('range-malf').textContent = num.format(state.sessions.reduce((n, s) => n + tripMalfunctions(s), 0));
 
   const filter = $('range-filter');
   const chosen = state.firearms.some((f) => f.id === filter.value) ? filter.value : '';
   filter.innerHTML = `<option value="">All firearms</option>${state.firearms.map((f) => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('')}`;
   filter.value = chosen;
 
-  const shown = state.sessions.filter((s) => !chosen || s.firearmId === chosen)
+  const shown = state.sessions.filter((s) => !chosen || tripHas(s, chosen))
     .sort((a, b) => b.date.localeCompare(a.date));
   $('range-list').innerHTML = shown.map((s) => sessionRow(s)).join('');
   $('range-empty').hidden = shown.length > 0;
@@ -40,13 +80,33 @@ function renderRange() {
 $('range-filter').addEventListener('change', renderRange);
 
 // Deleting a trip puts its rounds back on the ammo it used.
+function deleteTrip(s) {
+  const names = nameList(s.guns.map((g) => `${firearmName(g.firearmId)}’s`));
+  if (!confirm(`Delete the range trip on ${formatDate(s.date)}? ${plural(tripRounds(s), 'round')} will come off ${names} ${s.guns.length > 1 ? 'counts' : 'count'}.`)) return false;
+  putBackAmmo(state, s.guns);
+  state.sessions = state.sessions.filter((x) => x !== s);
+  return true;
+}
+
 ROW_ACTIONS.session = (act, id) => {
   const s = state.sessions.find((x) => x.id === id);
   if (act === 'edit') openForm('session', id);
   if (act !== 'del') return false;
-  if (!confirm(`Delete the range trip on ${formatDate(s.date)}? ${plural(s.rounds, 'round')} will come off ${firearmName(s.firearmId)}’s count.`)) return false;
-  const ammo = state.ammo.find((a) => a.id === s.ammoId);
-  if (ammo) ammo.quantity += s.rounds;
-  state.sessions = state.sessions.filter((x) => x.id !== id);
+  return deleteTrip(s);
+};
+
+// On a firearm's page, deleting a trip that other firearms were shot on
+// only takes this firearm off it.
+ROW_ACTIONS.tripgun = (act, key) => {
+  const [id, firearmId] = key.split('~');
+  const s = state.sessions.find((x) => x.id === id);
+  if (act === 'edit') openForm('session', id);
+  if (act !== 'del') return false;
+  if (s.guns.length < 2) return deleteTrip(s);
+  const g = s.guns.find((x) => x.firearmId === firearmId);
+  const others = nameList(s.guns.filter((x) => x !== g).map((x) => firearmName(x.firearmId)));
+  if (!confirm(`Take ${firearmName(firearmId)} off the range trip on ${formatDate(s.date)}? Its ${plural(g.rounds, 'round')} will come off its count. The trip stays logged for ${others}.`)) return false;
+  putBackAmmo(state, [g]);
+  s.guns = s.guns.filter((x) => x !== g);
   return true;
 };

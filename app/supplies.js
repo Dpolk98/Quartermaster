@@ -180,7 +180,7 @@ ROW_ACTIONS.ammo = (act, id, btn) => {
   if (act !== 'del') return false;
   if (!confirm(`Delete “${ammoLabel(a)}”? Range trips that used it keep their round counts.`)) return false;
   state.ammo = state.ammo.filter((x) => x.id !== id);
-  for (const s of state.sessions) if (s.ammoId === id) s.ammoId = null;
+  for (const s of state.sessions) for (const g of s.guns) if (g.ammoId === id) g.ammoId = null;
   if (adding?.id === id) adding = null;
   return true;
 };
