@@ -27,6 +27,7 @@ function renderOverview() {
         <p class="settings-text">No firearms yet. Add your first one to start tracking its round count and service.</p>
         <button type="button" class="primary" data-open="firearm">Add a firearm</button>
       </div>`;
+  fitServiceLines();
 }
 
 // A firearm on Home: the service ring (with its type icon inside), name,
@@ -39,7 +40,7 @@ function gunCard(fa, next) {
       <span class="gun-meta">
         <span class="gun-name">${escapeHtml(fa.name)}</span>
         ${sub ? `<span class="gun-sub">${escapeHtml(sub)}</span>` : ''}
-        <span class="gun-next ${next ? next.status : 'none'}">${escapeHtml(next ? nextShort(next) : 'No service scheduled')}</span>
+        <span class="gun-next ${next ? next.status : 'none'}"${next ? ` data-short="${escapeHtml(nextGeneric(next))}"` : ''}>${escapeHtml(next ? nextShort(next) : 'No service scheduled')}</span>
       </span>
       <span class="gun-count"><span class="gun-num">${num.format(rounds(fa.id))}</span><span class="kpi-label">rounds</span></span>
     </a>`;
@@ -76,6 +77,25 @@ function nextShort(st) {
   if (when === 'due now') return `${name} due`;
   return when.endsWith('past due') ? `${name}: ${when}` : `${name} ${when}`;
 }
+
+// The same, without the task's name, for when that won't fit on one line:
+// "Service in 50 rounds", "Service by Apr 2027", "Service due".
+function nextGeneric(st) {
+  const when = nextWhen(st).replace(/ rds\b/, ' rounds');
+  if (!when) return 'Service scheduled';
+  return when === 'due now' ? 'Service due' : `Service ${when}`;
+}
+
+// Swaps a firearm's service line for the shorter wording where the full one
+// would run past the card. Checked again when the screen size changes.
+function fitServiceLines() {
+  for (const el of document.querySelectorAll('.gun-next[data-short]')) {
+    if (!el.dataset.full) el.dataset.full = el.textContent;
+    el.textContent = el.dataset.full;
+    if (el.scrollWidth > el.clientWidth) el.textContent = el.dataset.short;
+  }
+}
+window.addEventListener('resize', fitServiceLines);
 
 // The Done button under a task: logs it as done today, at today's count.
 function doneButton(task) {
