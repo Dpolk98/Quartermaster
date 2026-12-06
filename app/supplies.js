@@ -205,18 +205,9 @@ document.querySelector('main').addEventListener('keydown', (e) => {
   e.preventDefault();
   e.target.closest('.adder').querySelector('[data-act="add-save"]:not(:disabled)')?.click();
 });
-// Moving to another page closes an open adder, unless the move was to open
-// one (the + sheet's Add ammo).
+// Moving to another page closes an open adder.
 let adderPage = null;
 function closeAdderOnPageChange(page) {
   if (adding && adderPage !== null && adderPage !== page.slug) adding = null;
   adderPage = page.slug;
-}
-
-// Opens the Ammunition page with a line's adder open.
-function goAddRounds(id) {
-  openAdder(id);
-  adderPage = 'ammo';
-  if (location.hash === '#/ammo') render();
-  else location.hash = '#/ammo';
 }
