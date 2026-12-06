@@ -138,7 +138,6 @@ function renderFirearm(page) {
     ['Caliber', escapeHtml(fa.caliber)],
     ['Serial', escapeHtml(fa.serial)],
     ['Acquired', fa.acquired ? formatDate(fa.acquired) : ''],
-    ['Price', fa.price !== null ? money.format(fa.price) : ''],
     ['Kept', escapeHtml(fa.location)],
     ['Rounds before tracking', fa.baseRounds ? num.format(fa.baseRounds) : ''],
     ['Notes', escapeHtml(fa.notes)],

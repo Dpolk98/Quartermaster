@@ -86,7 +86,6 @@ FORMS.firearm = {
     $('fa-serial').value = fa.serial || '';
     $('fa-acquired').value = fa.acquired || '';
     $('fa-base').value = fa.baseRounds || '';
-    $('fa-price').value = fa.price ?? '';
     $('fa-location').value = fa.location || '';
     $('fa-notes').value = fa.notes || '';
     // A new firearm can start with a cleaning task from the defaults.
@@ -104,7 +103,7 @@ $('firearm-form').addEventListener('submit', (e) => {
   const fields = {
     name: val('fa-name'), make: val('fa-make'), model: val('fa-model'), type: $('fa-type').value,
     caliber: val('fa-caliber'), serial: val('fa-serial'), acquired: $('fa-acquired').value,
-    baseRounds: Math.max(0, Math.floor(Number(val('fa-base')) || 0)), price: optNum('fa-price'),
+    baseRounds: Math.max(0, Math.floor(Number(val('fa-base')) || 0)),
     location: val('fa-location'), notes: val('fa-notes'),
   };
   const first = !state.firearms.length;

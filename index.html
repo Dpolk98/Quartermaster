@@ -323,9 +323,8 @@
         <p class="settings-text">A record of your firearms to keep on paper or as a PDF: what you own, round counts, maintenance, spare parts, and ammo. Useful for insurance records or a safe file.</p>
         <div class="print-options">
           <label class="check-label"><input type="checkbox" id="print-serials"> Include serial numbers</label>
-          <label class="check-label"><input type="checkbox" id="print-values"> Include purchase prices</label>
         </div>
-        <p class="hint settings-hint">Serial numbers and prices are left off unless you tick the boxes, since anyone who finds a printout can read it.</p>
+        <p class="hint settings-hint">Serial numbers are left off unless you tick the box, since anyone who finds a printout can read it.</p>
         <div class="data-tools">
           <button type="button" class="primary" id="print-btn">Print or save as PDF</button>
         </div>
@@ -448,9 +447,6 @@
         <label><span>Rounds before tracking</span>
           <input id="fa-base" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="0">
           <span class="field-hint">A rough count is fine.</span>
-        </label>
-        <label><span>Purchase price ($) <span class="optional">(optional)</span></span>
-          <input id="fa-price" type="number" min="0" step="any" inputmode="decimal">
         </label>
         <label>Where it’s kept
           <input id="fa-location" maxlength="60" placeholder="e.g. Safe, top shelf">

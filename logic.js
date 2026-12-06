@@ -15,6 +15,7 @@
 //   ammo:        [{ id, caliber, name, quantity, min, use, location, notes }]
 //   defaults:    { everyRounds, everyMonths }   the cleaning task new firearms start with
 //   startedOn:   'YYYY-MM-DD'
+//   (price is no longer asked for or shown; a price saved earlier is kept)
 
 const FIREARM_TYPES = [
   { id: 'handgun', name: 'Handgun', icon: 'handgun' },

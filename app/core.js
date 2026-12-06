@@ -157,7 +157,6 @@ function escapeHtml(s) {
 }
 
 const num = new Intl.NumberFormat('en-US');
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const plural = (n, one, many = `${one}s`) => `${num.format(n)} ${n === 1 ? one : many}`;
 const today = () => toIsoDate(new Date());
 

@@ -1,6 +1,6 @@
 // ---------- Print summary ----------
 // Everything as a plain document, for paper or a PDF (insurance records, a
-// copy for the safe). Serial numbers and prices are left off unless ticked,
+// copy for the safe). Serial numbers are left off unless ticked,
 // since anyone who finds a printout can read it. The print styles in
 // styles.css hide the app's menu and controls.
 
@@ -14,17 +14,14 @@ function printTable(headers, rows) {
 
 function renderPrint() {
   const serials = $('print-serials').checked;
-  const values = $('print-values').checked;
   const tasks = tasksByUrgency(state);
   const due = tasks.filter((t) => t.status === 'due').length;
 
-  const faHeaders = ['Firearm', 'Make and model', 'Caliber', 'Rounds', ...(serials ? ['Serial'] : []), 'Acquired', ...(values ? ['Price'] : []), 'Kept'];
+  const faHeaders = ['Firearm', 'Make and model', 'Caliber', 'Rounds', ...(serials ? ['Serial'] : []), 'Acquired', 'Kept'];
   const faRows = state.firearms.map((f) => [
     escapeHtml(f.name), escapeHtml([f.make, f.model].filter(Boolean).join(' ')), escapeHtml(f.caliber), num.format(rounds(f.id)),
-    ...(serials ? [escapeHtml(f.serial)] : []), f.acquired ? formatDate(f.acquired) : '',
-    ...(values ? [f.price !== null ? money.format(f.price) : ''] : []), escapeHtml(f.location),
+    ...(serials ? [escapeHtml(f.serial)] : []), f.acquired ? formatDate(f.acquired) : '', escapeHtml(f.location),
   ]);
-  const total = state.firearms.reduce((n, f) => n + (f.price || 0), 0);
 
   $('print-doc').innerHTML = `
     <h2>Quartermaster Summary</h2>
@@ -35,7 +32,6 @@ function renderPrint() {
         <div><dt>Rounds fired</dt><dd>${num.format(totalRoundsFired(state))}</dd></div>
         <div><dt>Maintenance due</dt><dd>${num.format(due)}</dd></div>
         <div><dt>Low stock</dt><dd>${num.format(lowStock().length)}</dd></div>
-        ${values && total ? `<div><dt>Total purchase price</dt><dd>${money.format(total)}</dd></div>` : ''}
       </dl>
     </section>
     <section class="pd-section"><h3>Firearms</h3>${printTable(faHeaders, faRows)}</section>
@@ -49,5 +45,4 @@ function renderPrint() {
 }
 
 $('print-serials').addEventListener('change', renderPrint);
-$('print-values').addEventListener('change', renderPrint);
 $('print-btn').addEventListener('click', () => window.print());
