@@ -128,7 +128,18 @@ window.addEventListener('hashchange', () => {
   openMenuKey = null;
   render();
   window.scrollTo(0, 0);
+  // Something to do once the new page is showing (see goToAfter).
+  const after = pendingAfterNav;
+  pendingAfterNav = null;
+  after?.();
 });
+
+// Goes to a page, then runs `after` once it's showing (the Quick Tour uses it).
+let pendingAfterNav = null;
+function goToAfter(hash, after) {
+  pendingAfterNav = after;
+  location.hash = hash;
+}
 
 // ---------- Number fields: select on focus ----------
 // Tapping into a number field highlights what's already there (including a
