@@ -187,5 +187,5 @@ $('fa-edit').addEventListener('click', () => {
 $('fa-log').addEventListener('click', () => openForm('session', null, { firearmId: currentPage().firearmId }));
 $('fa-add-task').addEventListener('click', () => openForm('task', null, { firearmId: currentPage().firearmId }));
 $('fa-log-maint').addEventListener('click', () => openForm('maint', null, { firearmId: currentPage().firearmId }));
-$('fa-add-sup').addEventListener('click', () => addSuppressor(currentPage().firearmId));
+$('fa-add-sup').addEventListener('click', () => openSuppressorConfigurator(currentPage().firearmId));
 $('fa-add-part').addEventListener('click', () => openForm('part', null, { firearmId: currentPage().firearmId }));

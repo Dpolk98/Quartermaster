@@ -59,9 +59,10 @@ function currentPage() {
   const slug = location.hash.replace(/^#\/?/, '');
   const fa = slug.startsWith('firearm/') && state.firearms.find((f) => f.id === slug.slice(8));
   if (fa) return firearmPage(fa);
-  // A suppressor that's been removed falls back to its rifle's page.
+  // A rifle opens its suppressor page to set one up; a firearm that's no
+  // longer a rifle and has no suppressor falls back to its own page.
   const sup = slug.startsWith('suppressor/') && state.firearms.find((f) => f.id === slug.slice(11));
-  if (sup) return sup.suppressor ? suppressorPage(sup) : firearmPage(sup);
+  if (sup) return sup.suppressor || sup.type === 'rifle' ? suppressorPage(sup) : firearmPage(sup);
   const task = slug.startsWith('task/') && state.tasks.find((t) => t.id === slug.slice(5));
   if (task) return taskPage(task);
   if (slug.startsWith('task/')) return PAGES.find((p) => p.slug === 'maintenance');

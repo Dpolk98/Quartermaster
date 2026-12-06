@@ -444,13 +444,18 @@ dialog.sheet {
 .sup-table td.short { color: var(--bad); }
 .sup-table td.cur { outline: 2px solid var(--accent); outline-offset: -2px; }
 #sup-gridstat { margin: var(--gap) 0 0; }
-.card.sup-about { padding: 0; }
-.sup-about > summary { display: flex; align-items: center; gap: 10px; padding: var(--pad-y) var(--pad-x); cursor: pointer; list-style: none; font-weight: 600; }
-.sup-about > summary > span:first-child { flex: 1; }
-.sup-about > summary::-webkit-details-marker { display: none; }
-.sup-about[open] .gs-chev { transform: rotate(180deg); }
+#view-suppressor .card.sup-fold { padding: 0; }
+.sup-fold > summary { display: flex; align-items: center; gap: 10px; padding: var(--pad-y) var(--pad-x); cursor: pointer; list-style: none; }
+.sup-fold > summary::-webkit-details-marker { display: none; }
+.sup-fold > summary h2 { flex: 1; margin: 0; font-size: 1rem; font-weight: 600; }
+.sup-fold[open] .gs-chev { transform: rotate(180deg); }
+.sup-fold-body { padding: 0 var(--pad-x) var(--pad-y); }
 .sup-about ul { margin: 0; padding: 0 var(--pad-x) var(--pad-y) calc(var(--pad-x) + 18px); font-size: .85rem; color: var(--muted); }
 .sup-about li + li { margin-top: 6px; }
+#view-suppressor .sup-intro { margin: 0 4px var(--gap); }
+.sup-finish { width: 100%; padding: 12px; margin-bottom: var(--gap); border-radius: 12px; font-weight: 600; }
+.sup-finish:disabled { opacity: .5; cursor: not-allowed; }
+[data-sup-done][hidden] { display: none !important; }
 .add-row.sup-remove { color: var(--bad); }
 @media screen {
   :where(:root:not([data-theme])) :is(.sup-table, .sup-fig text, .sup-verdict, .sup-tone) { font-family: var(--qm-mono); }

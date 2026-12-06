@@ -167,11 +167,11 @@
 
       <div role="tabpanel" id="fa-panel-parts" aria-labelledby="fa-tab-parts" data-panel="parts" hidden>
         <a class="card sup-card" id="fa-sup-card" hidden>
-          <div class="card-head mini-head"><h2>Suppressor</h2><span class="link-btn">Open ›</span></div>
+          <div class="card-head mini-head"><h2>Suppressor</h2><span class="link-btn">Suppressor Configurator ›</span></div>
           <span class="next-name" id="fa-sup-name"></span>
           <p class="hint next-detail"><span id="fa-sup-face"></span> <span class="sup-tone" id="fa-sup-verdict"></span></p>
         </a>
-        <button type="button" class="add-row" id="fa-add-sup" hidden>+ Add a suppressor</button>
+        <button type="button" class="add-row" id="fa-add-sup" hidden>Suppressor Configurator</button>
         <section class="card">
           <div class="card-head mini-head"><h2>Set aside for this firearm</h2><a class="link-btn" href="#/parts">All parts ›</a></div>
           <ul class="items" id="fa-parts"></ul>
@@ -201,24 +201,27 @@
         </div>
       </div>
 
-      <section class="card sup-result" aria-live="polite">
+      <section class="card sup-result" aria-live="polite" data-sup-done>
         <div><span class="big-num" id="sup-face">–</span><span class="kpi-label">Gas into the upper per shot</span></div>
         <span class="sup-verdict" id="sup-verdict">Working…</span>
       </section>
 
-      <section class="card">
-        <div class="card-head mini-head"><h2>How it runs</h2></div>
-        <dl class="facts info-facts sup-facts" id="sup-facts"></dl>
-        <p class="hint sup-facts-note">Times count from when the bullet passes the gas port. “Gas vs minimum” compares the gas opening with the smallest one that still locks the bolt back.</p>
-      </section>
+      <details class="card sup-fold" id="sup-stats" data-sup-done>
+        <summary><h2>Stats for nerds</h2><span class="gs-chev" aria-hidden="true" data-chev></span></summary>
+        <div class="sup-fold-body">
+          <dl class="facts info-facts sup-facts" id="sup-facts"></dl>
+          <p class="hint sup-facts-note">Times count from when the bullet passes the gas port. “Gas vs minimum” compares the gas opening with the smallest one that still locks the bolt back.</p>
+        </div>
+      </details>
 
-      <section class="card">
+      <section class="card" data-sup-done>
         <div class="card-head mini-head"><h2>Barrel pressure</h2></div>
         <p class="hint">From the moment the bullet passes the gas port. <span class="sup-key sup-key-p">Pressure</span> behind the bullet, then in the barrel and can. <span class="sup-key sup-key-x">Carrier travel</span> in inches. Shaded: the bolt is open and that pressure blows back through the chamber.</p>
         <div class="sup-fig" id="sup-fig"><svg id="sup-chart" role="img" aria-label="Barrel pressure and carrier travel over time"></svg></div>
       </section>
 
       <h2 class="sec-head">Your setup</h2>
+      <p class="hint sup-intro" id="sup-intro">Pick your rifle’s barrel, gas system, recoil parts and suppressor, then tap Finish setup to see how much gas comes back at you.</p>
       <form id="sup-form" autocomplete="off">
         <section class="card">
           <div class="card-head mini-head"><h2>Barrel, gas system and ammo</h2></div>
@@ -263,23 +266,24 @@
             <label class="wide">Internal design<select id="sup-design"></select></label>
           </div>
         </section>
+        <button type="submit" class="primary sup-finish" id="sup-finish">Finish setup</button>
       </form>
 
-      <h2 class="sec-head">Compare</h2>
-      <section class="card">
+      <h2 class="sec-head" data-sup-done>Compare</h2>
+      <section class="card" data-sup-done>
         <div class="card-head mini-head"><h2>Buffer and spring options</h2></div>
         <p class="hint" id="sup-gridlead">Gas to face for each buffer and spring, with this barrel, gas block and suppressor.</p>
         <div class="sup-scroll"><table class="sup-table" id="sup-grid"></table></div>
         <p class="hint" id="sup-gridstat"></p>
       </section>
-      <section class="card">
+      <section class="card" data-sup-done>
         <div class="card-head mini-head"><h2>Same rifle, other suppressors</h2></div>
         <p class="hint">Your gas block and recoil parts, with each can design of the size and bore you chose.</p>
         <div class="sup-scroll"><table class="sup-table" id="sup-cans"></table></div>
       </section>
 
-      <details class="card sup-about" id="sup-about">
-        <summary><span>How the model works, and its limits</span><span class="gs-chev" aria-hidden="true" id="sup-about-chev"></span></summary>
+      <details class="card sup-fold sup-about" id="sup-about">
+        <summary><h2>How the model works, and its limits</h2><span class="gs-chev" aria-hidden="true" data-chev></span></summary>
         <ul>
           <li>A lumped model of the barrel, suppressor, gas tube and carrier, stepped every 0.5 to 4 microseconds. Gas flow through each opening uses compressible-flow equations; the carrier moves under gas, spring, friction, hammer drag and residual chamber pressure. It assumes a carbine buffer tube and a 5.56 or .223 Remington load.</li>
           <li>Barrel pressure follows a curve through published M855 gas-port pressures (about 33,000 psi at the carbine port and 26,500 psi at the mid-length port). Each load scales that curve to match published velocities by barrel length: M193 about 2,990 fps and M855 about 2,920 fps from 14.5 in; 77 gr OTM about 2,750 fps from 18 in and 2,400 fps from 10.3 in; Federal AE223 about 2,990 fps from 16 in. The model lands within about 1 to 3% of those figures. Powder charges are estimates (24 to 26 grains).</li>
@@ -293,7 +297,7 @@
         </ul>
       </details>
 
-      <button type="button" class="add-row sup-remove" id="sup-remove">Remove suppressor</button>
+      <button type="button" class="add-row sup-remove" id="sup-remove" data-sup-done>Remove suppressor</button>
     </div>
 
     <!-- ===== Range log ===== -->

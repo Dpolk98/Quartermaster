@@ -1,9 +1,11 @@
 // ---------- A rifle's suppressor ----------
-// "Add a suppressor" on a rifle's Parts tab gives it a suppressor setup (the
-// example rifle's, to start) and opens the suppressor's own page: the gas
-// model's result at the top, the pressure chart, the setup to change, and
-// comparisons with other buffers, springs and cans. Every change is saved on
-// the firearm and the model runs again. The model is suppressor-model.js.
+// "Suppressor Configurator" on a rifle's Parts tab opens the suppressor's own
+// page. Before a suppressor is set up, the page shows only the setup (the
+// example rifle's, to start) and a Finish setup button; nothing is saved and
+// no results show until it's tapped (Daniel's ask). After that: the gas
+// model's result at the top, Stats for nerds, the pressure chart, the setup,
+// and comparisons with other buffers, springs and cans. Every change is saved
+// on the firearm and the model runs again. The model is suppressor-model.js.
 
 const SUP_FIELDS = Object.keys(SUPPRESSOR.DEFAULT_SETUP);
 const supField = (k) => $(`sup-${k}`);
@@ -20,7 +22,7 @@ $('sup-spring').innerHTML = supOptions(SUPPRESSOR.SPRINGS.map(([n, v]) => [v, n]
 $('sup-cal').innerHTML = supOptions(Object.entries(SUPPRESSOR.BORES));
 $('sup-size').innerHTML = supOptions(Object.entries(SUPPRESSOR.SIZES));
 $('sup-design').innerHTML = supOptions(Object.entries(SUPPRESSOR.DESIGNS));
-$('sup-about-chev').innerHTML = icon('chevronDown');
+for (const el of $('view-suppressor').querySelectorAll('[data-chev]')) el.innerHTML = icon('chevronDown');
 
 // "Standard reduced-backpressure 5.56 can"
 const SUP_SIZE_WORD = { compact: 'Compact', standard: 'Standard', large: 'Large' };
@@ -54,13 +56,15 @@ function supResult(s) {
 
 // ---------- On the rifle's Parts tab ----------
 
-function addSuppressor(firearmId) {
-  const fa = firearmById(firearmId);
+function openSuppressorConfigurator(firearmId) {
+  location.hash = `#/suppressor/${firearmId}`;
+}
+
+// Where a new setup starts: the example rifle, with .223 ammo for a .223.
+function startingSetup(fa) {
   const setup = { ...SUPPRESSOR.DEFAULT_SETUP };
   if (/\.?223\s*rem/i.test(fa.caliber)) setup.load = 'r223';
-  fa.suppressor = setup;
-  saveState();
-  location.hash = `#/suppressor/${fa.id}`;
+  return setup;
 }
 
 function suppressorCard(fa) {
@@ -96,6 +100,7 @@ function fillSuppressorCard(e) {
 let supShown = null; // the rifle whose suppressor page is showing
 let supToken = 0;    // bumped to stop work for a setup that's no longer shown
 let supLast = null;  // the result on screen, for redrawing the chart
+let supDraft = null; // the setup being chosen before Finish setup, not yet saved
 
 function leaveSuppressor() {
   if (!supShown) return;
@@ -108,29 +113,55 @@ function renderSuppressor(page) {
   $('sup-back').href = `#/firearm/${fa.id}`;
   $('sup-back-label').textContent = fa.name;
   $('sup-icon').innerHTML = icon(typeOf(fa).icon);
-  $('sup-sub').textContent = `${fa.name} · ${suppressorName(fa.suppressor)}`;
   if (supShown === fa.id) return; // already showing: its own fields keep it current
   supShown = fa.id;
-  $('sup-about').open = false; // collapsibles start closed each time
-  fillSuppressorForm(fa.suppressor);
+  for (const d of $('view-suppressor').querySelectorAll('details')) d.open = false; // collapsibles start closed each time
+  supDraft = fa.suppressor ? null : startingSetup(fa);
+  fillSuppressorForm(fa.suppressor || supDraft);
+  showSetupMode(fa);
   runSuppressor();
 }
+
+// Before Finish setup: only the setup and the button. After: everything else.
+function showSetupMode(fa) {
+  const done = Boolean(fa.suppressor);
+  for (const el of $('view-suppressor').querySelectorAll('[data-sup-done]')) el.hidden = !done;
+  $('sup-intro').hidden = done;
+  $('sup-finish').hidden = done;
+  $('sup-sub').textContent = done ? `${fa.name} · ${suppressorName(fa.suppressor)}` : `${fa.name} · Set up your suppressor`;
+}
+
+const supSetup = (fa) => fa.suppressor || supDraft;
 
 function fillSuppressorForm(s) {
   for (const k of SUP_FIELDS) supField(k).value = s[k];
 }
 
-$('sup-form').addEventListener('submit', (e) => e.preventDefault());
+// Finish setup saves the suppressor and shows the results from the top.
+$('sup-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const fa = firearmById(supShown);
+  if (!fa || fa.suppressor || !SUPPRESSOR.validGas(parseFloat(supDraft.barrel), supDraft.gas)) return;
+  fa.suppressor = supDraft;
+  supDraft = null;
+  saveState();
+  showSetupMode(fa);
+  runSuppressor();
+  window.scrollTo(0, 0);
+});
 $('sup-form').addEventListener('input', (e) => {
   if (e.target.id === 'sup-margin') $('sup-marginv').textContent = `${e.target.value}%`;
 });
 $('sup-form').addEventListener('change', () => {
   const fa = firearmById(supShown);
   if (!fa) return;
-  fa.suppressor = SUPPRESSOR.normalizeSuppressor(Object.fromEntries(SUP_FIELDS.map((k) => [k, supField(k).value])));
-  saveState();
-  fillSuppressorForm(fa.suppressor); // a number out of range goes back to what's saved
-  $('sup-sub').textContent = `${fa.name} · ${suppressorName(fa.suppressor)}`;
+  const setup = SUPPRESSOR.normalizeSuppressor(Object.fromEntries(SUP_FIELDS.map((k) => [k, supField(k).value])));
+  if (fa.suppressor) {
+    fa.suppressor = setup;
+    saveState();
+    $('sup-sub').textContent = `${fa.name} · ${suppressorName(fa.suppressor)}`;
+  } else supDraft = setup; // not saved until Finish setup
+  fillSuppressorForm(setup); // a number out of range goes back to what it was
   runSuppressor();
 });
 
@@ -143,7 +174,8 @@ $('sup-remove').addEventListener('click', () => {
 });
 
 function runSuppressor() {
-  const s = firearmById(supShown).suppressor;
+  const fa = firearmById(supShown);
+  const s = supSetup(fa);
   const barrel = parseFloat(s.barrel);
   $('sup-adjbox').hidden = s.block !== 'adj';
   $('sup-dedbox').hidden = s.block !== 'ded';
@@ -159,7 +191,10 @@ function runSuppressor() {
   $('sup-gridlead').textContent = 'Gas to face for each buffer and spring, with this barrel, gas block and suppressor.'
     + (s.block === 'adj' ? ' With an adjustable block, each one is retuned to the same setting above its own minimum.' : '');
 
+  $('sup-finish').disabled = !valid;
+
   const my = ++supToken;
+  if (!fa.suppressor) return; // nothing to work out until Finish setup
   $('view-suppressor').classList.add('sup-busy');
   setTimeout(() => {
     if (my !== supToken) return;
@@ -194,7 +229,7 @@ function showSuppressorResult(e) {
   $('sup-facts').innerHTML = [
     ['Gas vs minimum', isFinite(ratio) ? `${supFmt(ratio, 2)}×` : '–'],
     ['Bolt unlocks', r.t_unl > 0 ? `${supFmt(r.t_unl * 1e3, 2)} ms` : 'Never'],
-    ['Barrel pressure then', r.t_unl > 0 ? `${supFmt(r.P_unl / SUPPRESSOR.PSI - 14.7)} psi` : '–'],
+    ['Barrel pressure at unlock', r.t_unl > 0 ? `${supFmt(r.P_unl / SUPPRESSOR.PSI - 14.7)} psi` : '–'],
     ['Carrier after unlock', `${supFmt(r.v_unl / 0.3048, 1)} ft/s`],
     ['Carrier at full stroke', e.cycles ? `${supFmt(r.v_full / 0.3048, 1)} ft/s` : 'Stops short'],
     ['Muzzle velocity', `${supFmt(e.p.muzzleFps)} fps`],
