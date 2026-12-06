@@ -32,7 +32,7 @@ const CLEANING_TASK = 'Clean and lubricate';
 // work replaces wearing parts every couple thousand rounds or so.
 const TASK_KINDS = [
   { id: 'regular', name: 'Regular maintenance', short: 'Regular', icon: 'droplet', hint: 'Cleaning, lubrication, batteries, zero checks' },
-  { id: 'longterm', name: 'Long-term maintenance', short: 'Long-term', icon: 'cog', hint: 'Springs, cam pins, extractors, gas rings: parts replaced every few thousand rounds' },
+  { id: 'longterm', name: 'Long-term maintenance', short: 'Long-term', icon: 'gear', hint: 'Springs, cam pins, extractors, gas rings: parts replaced every few thousand rounds' },
 ];
 
 // A sensible kind for a task from its name, for tasks saved before kinds

@@ -40,7 +40,7 @@ function serviceSummary(tasks) {
   if (!tasks.length) return { cls: 'none', text: 'No tasks' };
   if (due) return { cls: 'due', text: `${due} due` };
   if (soon) return { cls: 'soon', text: `${soon} coming up` };
-  return { cls: 'ok', text: 'All good' };
+  return { cls: 'ok', text: 'Good to go' };
 }
 
 function gunServiceSection(fa) {
