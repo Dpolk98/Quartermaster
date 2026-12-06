@@ -269,7 +269,7 @@ dialog.sheet {
 :root { --kind-reg: var(--info); --kind-long: #7a55c7; }
 .kind-regular { --kind: var(--kind-reg); }
 .kind-longterm { --kind: var(--kind-long); }
-.kind-group { margin: 0 0 10px; padding: 10px 12px 4px; border-radius: 12px; border-left: 4px solid var(--kind);
+.kind-group { margin: 0 0 var(--gap); padding: 10px 12px 4px; border-radius: 12px; border-left: 4px solid var(--kind);
   background: color-mix(in srgb, var(--kind) 9%, transparent); }
 .kind-group:last-child { margin-bottom: 0; }
 .kind-head { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; color: var(--kind); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
@@ -290,7 +290,7 @@ dialog.sheet {
 .task-tile .mini-bar { display: block; height: 7px; margin-top: 6px; max-width: none; }
 
 .card.gun-service { padding: 0; margin-bottom: 8px; }
-.gun-service > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.gun-service > summary { display: flex; align-items: center; gap: 10px; padding: var(--pad-y) var(--pad-x); cursor: pointer; list-style: none; }
 .gun-service > summary::-webkit-details-marker { display: none; }
 .gs-icon { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
 .gs-icon svg { width: 20px; height: 20px; }
@@ -302,7 +302,7 @@ dialog.sheet {
 .gs-chev { flex: none; display: grid; color: var(--muted); transition: transform .2s; }
 .gs-chev svg { width: 18px; height: 18px; }
 .gun-service[open] .gs-chev { transform: rotate(180deg); }
-.gs-body { padding: 0 14px 12px; }
+.gs-body { padding: 0 var(--pad-x) var(--pad-y); }
 .gs-add { display: block; margin-top: 8px; font-size: .84rem; font-weight: 600; }
 #fa-tasks:not(:empty) { margin: -2px 0; }
 
@@ -310,7 +310,7 @@ dialog.sheet {
 #view-task .fa-actions { margin-bottom: 8px; }
 #task-next .mini-bar { height: 7px; margin-top: 8px; max-width: none; display: block; }
 #task-sub a { color: inherit; }
-.task-details .info-facts { margin: 4px 0 0; }
+.task-details .info-facts { margin: 0; }
 .year-head { font-size: .7rem; font-weight: 600; color: var(--muted); letter-spacing: .1em; padding: 6px 0 0; list-style: none; }
 
 /* Parts: − count + on the row */
@@ -367,6 +367,32 @@ dialog.sheet {
 
 /* Printing leaves the app's controls off */
 @media print { .tabbar, .menu-open { display: none !important; } body { padding-bottom: 0; } }
+
+/* ---------- Spacing: one scale for every screen ----------
+   8px between any two stacked or side-by-side elements (cards, button rows,
+   tiles, stat strips, tabs), 12px under a page's title, 16px above a
+   section label like "Armory". Inside a card: 12px top and bottom, 14px
+   at the sides, and 8px between its heading, hint, and content. */
+:root { --gap: 8px; --gap-head: 12px; --gap-section: 16px; --pad-y: 12px; --pad-x: 14px; }
+.card { padding: var(--pad-y) var(--pad-x); margin-bottom: var(--gap); }
+.page-head { margin-bottom: var(--gap-head); }
+.summary { gap: var(--gap); margin-bottom: var(--gap); }
+.kpis { gap: var(--gap); margin-bottom: 0; }
+.sec-head { margin: var(--gap-section) 4px var(--gap); }
+.gun-list { gap: var(--gap); margin-bottom: var(--gap); }
+.page-tools { margin-bottom: var(--gap); }
+.settings-list { margin-bottom: var(--gap); }
+.seg-tabs { margin: var(--gap) 0; }
+.fa-title { margin-bottom: var(--gap-head); }
+.fa-actions { gap: var(--gap); margin-bottom: var(--gap); }
+.card h2, .list-head, .card-head h2 { margin-bottom: var(--gap); }
+.list-head h2, .mini-head h2 { margin-bottom: 0; }
+.card-head { margin-bottom: 0; }
+.card-head.mini-head { margin-bottom: var(--gap); }
+.card > p.hint, .card > .settings-hint, .card > .settings-text { margin: 0 0 var(--gap); }
+.card > p.hint:last-child, .card > .settings-hint:last-child, .card > .settings-text:last-child { margin-bottom: 0; }
+.print-options { margin-bottom: var(--gap); }
+.add-row { margin-bottom: var(--gap); }
 
 /* =====================================================================
    Default theme: the dark, compact look from the mockups.

@@ -21,7 +21,7 @@ const PAGES = [
   { slug: 'firearms', group: 'armory', name: 'Firearms', icon: 'handgun', blurb: 'Everything you own, with round counts and details.' },
   { slug: 'range', group: 'armory', name: 'Range Log', icon: 'target', blurb: 'Every trip to the range, with rounds fired and how it ran.' },
   { slug: 'maintenance', group: 'armory', name: 'Service', icon: 'wrench', blurb: 'Cleaning and upkeep, scheduled by rounds fired or by time.' },
-  { slug: 'parts', group: 'supplies', name: 'Spare Parts', icon: 'cog', blurb: 'Springs, pins, magazines, and other parts on hand.' },
+  { slug: 'parts', group: 'supplies', name: 'Spare Parts', icon: 'nut', blurb: 'Springs, pins, magazines, and other parts on hand.' },
   { slug: 'ammo', group: 'supplies', name: 'Ammunition', icon: 'bullet', blurb: '' },
   { slug: 'settings', name: 'Settings', icon: 'sliders', blurb: 'Maintenance defaults, the app’s look, and backups.' },
   { slug: 'print', name: 'Print Summary', icon: 'printer', blurb: 'A record of your firearms on paper or as a PDF.' },
