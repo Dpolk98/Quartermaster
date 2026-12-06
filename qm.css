@@ -265,10 +265,52 @@ dialog.sheet {
 .timeline .item { position: relative; border-top: 0; padding: 8px 0; }
 .timeline .item::before { content: ''; position: absolute; left: -21px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--warn); }
 .timeline .item[data-kind="maint"]::before { border-color: var(--ok); }
-.group-head { display: flex; justify-content: space-between; padding: 12px 0 2px; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; list-style: none; }
-.group-head:first-child { padding-top: 0; }
-.group-head + .item { border-top: none; }
-.group-empty { padding: 8px 0 4px; color: var(--muted); font-size: .85rem; list-style: none; }
+/* ---------- Service: regular vs long-term, per firearm ---------- */
+:root { --kind-reg: var(--info); --kind-long: #7a55c7; }
+.kind-regular { --kind: var(--kind-reg); }
+.kind-longterm { --kind: var(--kind-long); }
+.kind-group { margin: 0 0 10px; padding: 10px 12px 4px; border-radius: 12px; border-left: 4px solid var(--kind);
+  background: color-mix(in srgb, var(--kind) 9%, transparent); }
+.kind-group:last-child { margin-bottom: 0; }
+.kind-head { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; color: var(--kind); font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.kind-head svg { width: 16px; height: 16px; flex: none; }
+.kind-count { margin-left: auto; }
+.kind-empty { margin: 4px 0 8px; color: var(--muted); font-size: .84rem; }
+.kind-label { color: var(--kind); font-weight: 600; }
+.task-icon { color: var(--kind); border-color: color-mix(in srgb, var(--kind) 45%, transparent); background: color-mix(in srgb, var(--kind) 12%, var(--surface)); }
+
+.task-tiles { list-style: none; margin: 0; padding: 0; }
+.task-tile + .task-tile { border-top: 1px solid color-mix(in srgb, var(--kind) 22%, transparent); }
+.task-tile a { display: block; padding: 9px 0 10px; color: inherit; text-decoration: none; }
+.task-name { display: block; font-weight: 600; }
+.task-tile a:hover .task-name { color: var(--accent); }
+.task-next { display: block; margin-top: 2px; font-size: .8rem; color: var(--muted); }
+.task-tile.soon .task-next { color: var(--warn); }
+.task-tile.due .task-next { color: var(--bad); }
+.task-tile .mini-bar { display: block; height: 7px; margin-top: 6px; max-width: none; }
+
+.card.gun-service { padding: 0; margin-bottom: 8px; }
+.gun-service > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.gun-service > summary::-webkit-details-marker { display: none; }
+.gs-icon { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+.gs-icon svg { width: 20px; height: 20px; }
+.gs-name { flex: 1; min-width: 0; font-weight: 600; font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-status { font-size: .78rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.gs-status.ok { color: var(--ok); }
+.gs-status.soon { color: var(--warn); }
+.gs-status.due { color: var(--bad); }
+.gs-chev { flex: none; display: grid; color: var(--muted); transition: transform .2s; }
+.gs-chev svg { width: 18px; height: 18px; }
+.gun-service[open] .gs-chev { transform: rotate(180deg); }
+.gs-body { padding: 0 14px 12px; }
+.gs-add { display: block; margin-top: 8px; font-size: .84rem; font-weight: 600; }
+#fa-tasks:not(:empty) { margin: -2px 0; }
+
+#view-task .card { padding: 12px 14px; margin-bottom: 8px; }
+#view-task .fa-actions { margin-bottom: 8px; }
+#task-next .mini-bar { height: 7px; margin-top: 8px; max-width: none; display: block; }
+#task-sub a { color: inherit; }
+.task-details .info-facts { margin: 4px 0 0; }
 .year-head { font-size: .7rem; font-weight: 600; color: var(--muted); letter-spacing: .1em; padding: 6px 0 0; list-style: none; }
 
 /* Parts: − count + on the row */
@@ -336,6 +378,7 @@ dialog.sheet {
     --accent: #f0b043; --accent-text: #111315;
     --warn: #f0b043; --warn-bg: #3a3020; --bad: #ff6b5a; --bad-bg: #3a1f1c; --ok: #7bd389; --ok-bg: #1d3324;
     --info: #8db8e3; --info-bg: #182736;
+    --kind-long: #b495f0;
     --radius: 14px;
     --qm-num: "PT Barlow Condensed", "Arial Narrow", sans-serif;
     --qm-mono: "PT Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;

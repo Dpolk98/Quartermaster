@@ -107,7 +107,7 @@ function renderFirearm(page) {
   $('fa-last').innerHTML = trips.length ? tripGunRow(trips[0], fa.id) : '';
 
   // Service: its tasks, regular then long-term, each soonest due first.
-  $('fa-tasks').innerHTML = taskGroups(tasks, { showFirearm: false });
+  $('fa-tasks').innerHTML = kindGroups(tasks);
   $('fa-tasks-empty').hidden = tasks.length > 0;
 
   // Parts set aside for it.
