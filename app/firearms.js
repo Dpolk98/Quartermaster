@@ -55,7 +55,8 @@ ROW_ACTIONS.firearm = (act, id) => {
 
 // ---------- One firearm ----------
 // Its name with an (i) button for the details, the round count, the two
-// most-used actions, then four tabs: Overview, Service, Parts, and Log.
+// most-used actions, then four tabs: Overview, Service, Parts, and Log. A
+// rifle's Parts tab also offers a suppressor, which has its own page.
 
 const FA_TABS = ['overview', 'service', 'parts', 'log'];
 let faTab = 'overview';
@@ -109,6 +110,12 @@ function renderFirearm(page) {
   // Service: its tasks, regular then long-term, each soonest due first.
   $('fa-tasks').innerHTML = kindGroups(tasks);
   $('fa-tasks-empty').hidden = tasks.length > 0;
+
+  // A rifle's suppressor: its card once added, the button to add one before.
+  const rifle = fa.type === 'rifle';
+  $('fa-add-sup').hidden = !rifle || Boolean(fa.suppressor);
+  $('fa-sup-card').hidden = !rifle || !fa.suppressor;
+  if (rifle && fa.suppressor) suppressorCard(fa);
 
   // Parts set aside for it.
   const parts = state.parts.filter((p) => p.firearmId === fa.id);
@@ -180,4 +187,5 @@ $('fa-edit').addEventListener('click', () => {
 $('fa-log').addEventListener('click', () => openForm('session', null, { firearmId: currentPage().firearmId }));
 $('fa-add-task').addEventListener('click', () => openForm('task', null, { firearmId: currentPage().firearmId }));
 $('fa-log-maint').addEventListener('click', () => openForm('maint', null, { firearmId: currentPage().firearmId }));
+$('fa-add-sup').addEventListener('click', () => addSuppressor(currentPage().firearmId));
 $('fa-add-part').addEventListener('click', () => openForm('part', null, { firearmId: currentPage().firearmId }));
