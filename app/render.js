@@ -13,6 +13,7 @@ function render() {
   const page = currentPage();
   setThemeColor();
   closeAdderOnPageChange(page);
+  resetCollapsiblesOnTabChange(page);
 
   document.title = page.slug ? `${page.name} · ${APP_NAME}` : APP_NAME;
   // A firearm's page draws its own heading; Home's is the app's name.

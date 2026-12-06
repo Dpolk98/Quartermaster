@@ -215,7 +215,6 @@ FORMS.session = {
       li.querySelector('.g-remove').hidden = rows.length < 2;
     }
     $('s-add-gun').hidden = rows.length >= state.firearms.length;
-    $('s-ammo-hint').hidden = !hasAmmo;
   },
 };
 

@@ -30,9 +30,17 @@ function kindGroups(tasks) {
   }).join('');
 }
 
-// Which firearms' sections are open on the Service page. Until someone opens
-// or closes one, a firearm with something due or coming up starts open.
+// Which firearms' sections are open on the Service page. Every section
+// starts closed each time the Service tab is entered (Daniel's rule: any
+// collapsible starts closed on entering a tab). Going into a task's page and
+// back stays within the tab, so what was open stays open.
 const serviceOpen = new Map();
+let serviceTabWas = null;
+function resetCollapsiblesOnTabChange(page) {
+  const tab = page.tab || page.slug;
+  if (tab !== serviceTabWas) serviceOpen.clear();
+  serviceTabWas = tab;
+}
 
 function serviceSummary(tasks) {
   const due = tasks.filter((t) => t.status === 'due').length;
@@ -46,7 +54,7 @@ function serviceSummary(tasks) {
 function gunServiceSection(fa) {
   const tasks = tasksBySoonest(state, fa.id);
   const sum = serviceSummary(tasks);
-  const open = serviceOpen.has(fa.id) ? serviceOpen.get(fa.id) : sum.cls === 'due' || sum.cls === 'soon';
+  const open = serviceOpen.get(fa.id) === true;
   return `
     <details class="card gun-service" data-firearm="${fa.id}"${open ? ' open' : ''}>
       <summary>
