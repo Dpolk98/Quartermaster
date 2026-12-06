@@ -116,16 +116,8 @@ $('add-sheet').addEventListener('click', (e) => {
   if (!b) return;
   $('add-sheet').close();
   const firearmId = currentPage().firearmId || null;
-  const kind = b.dataset.sheet;
-  if (kind !== 'ammo') { openForm(kind, null, { firearmId }); return; }
-  // Add ammo: rounds onto a load already on the list (opened right away when
-  // there's only one, or one that fits this firearm), or a new load.
-  if (!state.ammo.length) { openForm('ammo'); return; }
-  const fa = firearmId && firearmById(firearmId);
-  const fits = fa ? state.ammo.filter((a) => caliberKey(a.caliber) === caliberKey(fa.caliber)) : [];
-  const pick = state.ammo.length === 1 ? state.ammo[0] : fits.length === 1 ? fits[0] : null;
-  if (pick) goAddRounds(pick.id);
-  else location.hash = '#/ammo';
+  // Add ammo opens the entry form, with the caliber filled in on a firearm's page.
+  openForm(b.dataset.sheet, null, { firearmId });
 });
 
 window.addEventListener('hashchange', () => {
