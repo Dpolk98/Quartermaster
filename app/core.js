@@ -50,10 +50,19 @@ function taskPage(task) {
   return { slug: `task/${task.id}`, taskId: task.id, tab: 'maintenance', parent: '', name: task.name, blurb: '' };
 }
 
+// A rifle's suppressor page: #/suppressor/<firearm id>. Home stays lit.
+function suppressorPage(fa) {
+  return { slug: `suppressor/${fa.id}`, suppressorFor: fa.id, tab: 'overview', parent: '', name: `Suppressor · ${fa.name}`, blurb: '' };
+}
+
 function currentPage() {
   const slug = location.hash.replace(/^#\/?/, '');
   const fa = slug.startsWith('firearm/') && state.firearms.find((f) => f.id === slug.slice(8));
   if (fa) return firearmPage(fa);
+  // A rifle opens its suppressor page to set one up; a firearm that's no
+  // longer a rifle and has no suppressor falls back to its own page.
+  const sup = slug.startsWith('suppressor/') && state.firearms.find((f) => f.id === slug.slice(11));
+  if (sup) return sup.suppressor || sup.type === 'rifle' ? suppressorPage(sup) : firearmPage(sup);
   const task = slug.startsWith('task/') && state.tasks.find((t) => t.id === slug.slice(5));
   if (task) return taskPage(task);
   if (slug.startsWith('task/')) return PAGES.find((p) => p.slug === 'maintenance');

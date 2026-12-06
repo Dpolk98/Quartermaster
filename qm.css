@@ -394,6 +394,95 @@ dialog.sheet {
 .print-options { margin-bottom: var(--gap); }
 .add-row { margin-bottom: var(--gap); }
 
+/* ---------- A rifle's suppressor ---------- */
+/* On the Parts tab: the suppressor's card, which opens its page */
+.card.sup-card { display: block; color: inherit; text-decoration: none; }
+.card.sup-card:hover { border-color: var(--accent); }
+.sup-card .next-name { display: block; }
+.tone-ok { color: var(--ok); }
+.tone-warn { color: var(--warn); }
+.tone-bad { color: var(--bad); }
+.sup-tone { font-weight: 600; }
+
+/* Its page. The result stays in view while the setup below is changed. */
+#view-suppressor .card { padding: var(--pad-y) var(--pad-x); margin-bottom: var(--gap); }
+.card.sup-result { position: sticky; top: env(safe-area-inset-top); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 6px 14px color-mix(in srgb, var(--bg) 70%, transparent); }
+.sup-result .big-num small { margin-left: 4px; font-size: .45em; font-weight: 600; color: var(--muted); }
+.sup-result .kpi-label { margin-top: 3px; }
+.sup-verdict { text-align: right; font-weight: 700; font-size: .9rem; line-height: 1.25; }
+.sup-busy :is(.sup-result, .sup-facts, .sup-fig) { opacity: .55; transition: opacity .2s; }
+.sup-facts { margin: 0; }
+.sup-facts dd { color: var(--text); text-align: right; }
+#view-suppressor .sup-facts-note { margin: 12px 0 0; }
+.sup-key { font-weight: 600; white-space: nowrap; }
+.sup-key::before { content: ''; display: inline-block; width: 14px; height: 3px; margin-right: 5px; border-radius: 2px; vertical-align: 3px; background: currentColor; }
+.sup-key-p { color: var(--bad); }
+.sup-key-x { color: var(--accent); }
+.sup-fig { position: relative; height: clamp(220px, 56vw, 300px); }
+.sup-fig svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sup-fig text { font-size: 11px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.sup-gridline { stroke: var(--border); }
+.sup-open { fill: var(--bad); opacity: .08; }
+.sup-unlock { stroke: var(--bad); stroke-dasharray: 4 3; }
+.sup-fig .sup-unlock-label { fill: var(--bad); }
+.sup-exit { stroke: var(--muted); stroke-dasharray: 2 4; }
+.sup-line-p { fill: none; stroke: var(--bad); stroke-width: 2.25; }
+.sup-line-x { fill: none; stroke: var(--accent); stroke-width: 2; }
+.sup-ideal { fill: var(--ok); opacity: .3; }
+.sup-fig .sup-ideal-label { fill: var(--ok); }
+.sup-yours { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
+.sup-fig .sup-yours-label { fill: currentColor; }
+.sup-key-ideal { color: var(--ok); }
+.sup-key-ideal::before { height: 8px; vertical-align: 0; opacity: .5; }
+#sup-form .card-head { margin-bottom: var(--gap); }
+.sup-grid { margin-top: 0; }
+.sup-grid > p { margin: 0; }
+.sup-grid > div > .hint { margin: 4px 0 0; }
+.sup-warn { color: var(--bad); font-size: .85rem; font-weight: 600; }
+#view-suppressor input[type=range] { width: 100%; height: 36px; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+#sup-marginv { color: var(--text); }
+.sup-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--pad-x)); padding: 0 var(--pad-x); }
+.sup-table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.sup-table th, .sup-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.sup-table :is(th, td):first-child { text-align: left; padding-left: 0; }
+.sup-table thead th { color: var(--muted); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+.sup-table td.cell { font-weight: 600; color: #fff; background: color-mix(in srgb, var(--bad) var(--heat, 20%), #000); }
+.sup-table td.cell:not([style]) { color: var(--text); background: transparent; }
+.sup-table td.cell.short:not([style]) { color: var(--bad); }
+.sup-table td.cur { outline: 2px solid var(--accent); outline-offset: -2px; }
+#sup-gridstat { margin: var(--gap) 0 0; }
+#view-suppressor .card.sup-fold { padding: 0; }
+.sup-fold > summary { display: flex; align-items: center; gap: 10px; padding: var(--pad-y) var(--pad-x); cursor: pointer; list-style: none; }
+.sup-fold > summary::-webkit-details-marker { display: none; }
+.sup-fold > summary h2 { flex: 1; margin: 0; font-size: 1rem; font-weight: 600; }
+.sup-fold[open] .gs-chev { transform: rotate(180deg); }
+.sup-fold-body { padding: 0 var(--pad-x) var(--pad-y); }
+.sup-chart-block { margin-bottom: 16px; }
+.sup-sub-head { margin: 0 0 4px; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.sup-chart-block .hint { margin: 0 0 var(--gap); }
+.sup-about ul { margin: 0; padding: 0 var(--pad-x) var(--pad-y) calc(var(--pad-x) + 18px); font-size: .85rem; color: var(--muted); }
+.sup-about li + li { margin-top: 6px; }
+/* Your setup: always open while setting up, opens and closes after */
+.sup-setup > summary { display: flex; align-items: center; justify-content: flex-start; gap: 8px; cursor: pointer; list-style: none; }
+.sup-setup > summary::-webkit-details-marker { display: none; }
+.sup-setup > summary h2 { flex: 1; margin: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+.sup-setup[open] > summary .gs-chev { transform: rotate(180deg); }
+.sup-setup.setting-up > summary { cursor: default; }
+.sup-setup.setting-up > summary .gs-chev { display: none; }
+/* Once set up, its heading is a card row like Stats for nerds */
+.sup-setup:not(.setting-up) > summary { margin: 0 0 var(--gap); padding: var(--pad-y) var(--pad-x); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-family: inherit; font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+:where(:root:not([data-theme])) .sup-setup:not(.setting-up) > summary { border-color: #23272b; font-family: inherit; }
+.sup-setup:not(.setting-up) > summary .gs-chev { color: var(--muted); }
+#view-suppressor .sup-intro { margin: 0 4px var(--gap); }
+.sup-finish { width: 100%; padding: 12px; margin-bottom: var(--gap); border-radius: 12px; font-weight: 600; }
+.sup-finish:disabled { opacity: .5; cursor: not-allowed; }
+[data-sup-done][hidden] { display: none !important; }
+.add-row.sup-remove { color: var(--bad); }
+@media screen {
+  :where(:root:not([data-theme])) :is(.sup-table, .sup-fig text, .sup-verdict, .sup-tone) { font-family: var(--qm-mono); }
+  :where(:root:not([data-theme])) .sup-result .big-num small { font-family: var(--qm-mono); }
+}
+
 /* =====================================================================
    Default theme: the dark, compact look from the mockups.
    (Other themes set data-theme on <html>; this applies when none is set.)

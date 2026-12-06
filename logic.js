@@ -2,7 +2,9 @@
 // this file in Node and call the same functions the page does.
 //
 // Saved data (see normalize) is one object:
-//   firearms:    [{ id, name, make, model, type, caliber, serial, acquired, baseRounds, price, location, notes, added }]
+//   firearms:    [{ id, name, make, model, type, caliber, serial, acquired, baseRounds, price, location, notes, added, suppressor }]
+//                suppressor is null, or a rifle's suppressor setup (see
+//                suppressor-model.js, which index.html loads before this file)
 //   sessions:    [{ id, date, location, notes, guns: [{ firearmId, rounds, malfunctions, ammo: [{ ammoId, rounds }] }] }]
 //                range trips, each with every firearm shot on it and the ammo it
 //                went through (ammoId null: not from the ammo list); a firearm's
@@ -16,6 +18,9 @@
 //   defaults:    { everyRounds, everyMonths }   the cleaning task new firearms start with
 //   startedOn:   'YYYY-MM-DD'
 //   (price is no longer asked for or shown; a price saved earlier is kept)
+
+// The suppressor gas model: a global in the page, a module in the tests.
+const SUPPRESSOR = typeof ARModel !== 'undefined' ? ARModel : require('./suppressor-model.js');
 
 const FIREARM_TYPES = [
   { id: 'handgun', name: 'Handgun', icon: 'handgun' },
@@ -298,6 +303,7 @@ function normalize(data = {}) {
     location: str(f.location, 60),
     notes: str(f.notes),
     added: isIsoDate(f.added) ? f.added : '',
+    suppressor: SUPPRESSOR.normalizeSuppressor(f.suppressor),
   }));
   const ids = new Set(firearms.map((f) => f.id));
   const ammo = list(data.ammo).filter((a) => str(a.caliber)).map((a) => ({

@@ -166,6 +166,12 @@
       </div>
 
       <div role="tabpanel" id="fa-panel-parts" aria-labelledby="fa-tab-parts" data-panel="parts" hidden>
+        <a class="card sup-card" id="fa-sup-card" hidden>
+          <div class="card-head mini-head"><h2>Suppressor</h2><span class="link-btn">Suppressor Configurator ›</span></div>
+          <span class="next-name" id="fa-sup-name"></span>
+          <p class="hint next-detail"><span id="fa-sup-face"></span> <span class="sup-tone" id="fa-sup-verdict"></span></p>
+        </a>
+        <button type="button" class="add-row" id="fa-add-sup" hidden>Suppressor Configurator</button>
         <section class="card">
           <div class="card-head mini-head"><h2>Set aside for this firearm</h2><a class="link-btn" href="#/parts">All parts ›</a></div>
           <ul class="items" id="fa-parts"></ul>
@@ -180,6 +186,117 @@
           <p class="empty" id="fa-history-empty" hidden>Range trips and service for this firearm will show here.</p>
         </section>
       </div>
+    </div>
+
+    <!-- ===== A rifle's suppressor ===== -->
+    <div id="view-suppressor" class="view" hidden>
+      <div class="fa-top">
+        <a class="fa-back" id="sup-back" href="#/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span id="sup-back-label"></span></a>
+      </div>
+      <div class="fa-title">
+        <span class="fa-type-icon" id="sup-icon" aria-hidden="true"></span>
+        <div class="fa-title-text">
+          <h1>Suppressor</h1>
+          <p id="sup-sub"></p>
+        </div>
+      </div>
+
+      <section class="card sup-result" aria-live="polite" data-sup-done>
+        <div><span class="big-num" id="sup-face">–</span><span class="kpi-label">Gas into the upper per shot</span></div>
+        <span class="sup-verdict" id="sup-verdict">Working…</span>
+      </section>
+
+      <details class="card sup-fold" id="sup-stats" data-sup-done>
+        <summary><h2>Stats for nerds</h2><span class="gs-chev" aria-hidden="true" data-chev></span></summary>
+        <div class="sup-fold-body">
+          <div class="sup-chart-block">
+            <h3 class="sup-sub-head">Barrel pressure</h3>
+            <p class="hint">From the moment the bullet passes the gas port. <span class="sup-key sup-key-p">Pressure</span> behind the bullet, then in the barrel and can. <span class="sup-key sup-key-x">Carrier travel</span> in inches. Shaded: the bolt is open and that pressure blows back through the chamber. <span class="sup-key sup-key-ideal">Green band</span>: the ideal barrel pressure when the bolt unlocks, with 1 to 1.25 times the minimum gas. The dot marks yours.</p>
+            <div class="sup-fig" id="sup-fig"><svg id="sup-chart" role="img" aria-label="Barrel pressure and carrier travel over time"></svg></div>
+          </div>
+          <dl class="facts info-facts sup-facts" id="sup-facts"></dl>
+          <p class="hint sup-facts-note">Times count from when the bullet passes the gas port. “Gas vs minimum” compares the gas opening with the smallest one that still locks the bolt back.</p>
+        </div>
+      </details>
+
+      <details class="sup-setup" id="sup-setup">
+      <summary class="sec-head"><h2>Your setup</h2><span class="gs-chev" aria-hidden="true" data-chev></span></summary>
+      <p class="hint sup-intro" id="sup-intro">Pick your rifle’s barrel, gas system, recoil parts and suppressor, then tap Finish setup to see how much gas comes back at you.</p>
+      <form id="sup-form" autocomplete="off">
+        <section class="card">
+          <div class="card-head mini-head"><h2>Barrel, gas system and ammo</h2></div>
+          <div class="grid form-grid sup-grid">
+            <label class="wide">Ammunition<select id="sup-load"></select></label>
+            <label>Barrel length<select id="sup-barrel"></select></label>
+            <label>Gas system<select id="sup-gas"></select></label>
+            <p class="wide sup-warn" id="sup-gaswarn" hidden></p>
+            <label class="wide">Gas port diameter in inches<input id="sup-port" type="number" step="0.001" min="0.03" max="0.15" inputmode="decimal"></label>
+            <p class="wide hint" id="sup-porthint"></p>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head mini-head"><h2>Gas block</h2></div>
+          <div class="grid form-grid sup-grid">
+            <label class="wide">Type<select id="sup-block"></select></label>
+            <div class="wide" id="sup-adjbox">
+              <label>Set above the minimum that cycles: <strong id="sup-marginv"></strong><input id="sup-margin" type="range" min="0" max="60" step="5"></label>
+              <p class="hint">0% is a rifle that barely locks back. Each step above it adds gas.</p>
+            </div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head mini-head"><h2>Recoil system</h2></div>
+          <div class="grid form-grid sup-grid">
+            <label class="wide">Bolt carrier group<select id="sup-bcg"></select></label>
+            <label>Buffer<select id="sup-buffer"></select></label>
+            <label>Spring<select id="sup-spring"></select></label>
+            <label id="sup-bufcl">Buffer weight (oz)<input id="sup-bufc" type="number" step="0.1" min="2" max="10" inputmode="decimal"></label>
+            <label id="sup-sprcl">Spring force, bolt closed (lb)<input id="sup-sprc" type="number" step="0.1" min="4" max="14" inputmode="decimal"></label>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head mini-head"><h2>Suppressor</h2></div>
+          <div class="grid form-grid sup-grid">
+            <label class="wide">Bore size<select id="sup-cal"></select></label>
+            <label class="wide">Size<select id="sup-size"></select></label>
+            <label class="wide">Internal design<select id="sup-design"></select></label>
+          </div>
+        </section>
+        <button type="submit" class="primary sup-finish" id="sup-finish">Finish setup</button>
+      </form>
+      </details>
+
+      <h2 class="sec-head" data-sup-done>Compare</h2>
+      <section class="card" data-sup-done>
+        <div class="card-head mini-head"><h2>Buffer and spring options</h2></div>
+        <p class="hint" id="sup-gridlead">Gas to face for each buffer and spring, with this barrel, gas block and suppressor.</p>
+        <div class="sup-scroll"><table class="sup-table" id="sup-grid"></table></div>
+        <p class="hint" id="sup-gridstat"></p>
+      </section>
+      <section class="card" data-sup-done>
+        <div class="card-head mini-head"><h2>Same rifle, other suppressors</h2></div>
+        <p class="hint">Your gas block and recoil parts, with each can design of the size and bore you chose.</p>
+        <div class="sup-scroll"><table class="sup-table" id="sup-cans"></table></div>
+      </section>
+
+      <details class="card sup-fold sup-about" id="sup-about">
+        <summary><h2>How the model works, and its limits</h2><span class="gs-chev" aria-hidden="true" data-chev></span></summary>
+        <ul>
+          <li>A lumped model of the barrel, suppressor, gas tube and carrier, stepped every 0.5 to 4 microseconds. Gas flow through each opening uses compressible-flow equations; the carrier moves under gas, spring, friction, hammer drag and residual chamber pressure. It assumes a carbine buffer tube and a 5.56 or .223 Remington load.</li>
+          <li>Barrel pressure follows a curve through published M855 gas-port pressures: about 33,000 psi at the carbine port, 27,000 psi at the mid-length port and 19,000 psi at the rifle port. It is capped at 55,000 psi. The curve’s strength is fitted to the published Swedish M855 velocity table (8.3 to 20 in barrels); the model lands within about 1% from 10.6 in up and 2.5% at 8.3 in. Each other load is fitted to its published velocity: M193 3,250 fps from 20 in, 77 gr OTM 2,750 fps from 18 in, Federal AE223 3,240 fps from its 24 in test barrel. Powder charges are estimates (24 to 26 grains).</li>
+          <li>Gas reaching the carrier: the flow through the gas port, block and tube is scaled by a single factor so that peak pressure in the carrier’s gas key comes out at about 2,300 to 3,500 psi. The U.S. Army Ballistic Research Laboratory measured 2,510 and 2,680 psi peak in the M231, a 5.56 weapon built on the M16 action (report BRL-MR-3599, 1987). Before this was fitted, the model put about twice that pressure on the carrier.</li>
+          <li>Timing (model only, not checked against a measurement): unsuppressed, the carrier starts to turn the bolt about 1.6 ms after ignition with carbine gas (14.5 in) and 2.0 ms with rifle gas (20 in).</li>
+          <li>Unlocking geometry from the M16 cam path: 0.070 in of carrier travel before the bolt turns, then 0.213 in to turn it 22.5°. Buffer stroke 3.77 in.</li>
+          <li>Springs (force with the bolt closed and locked back): mil-spec 6.2 and 12.1 lb (1.57 lb/in). Sprinco White is rated by Sprinco as equal to a new mil-spec spring. Sprinco Blue 7.5 and 14.5 lb and Red 8.5 and 15.0 lb are from published bench tests. White Hot (6.9 lb) is placed midway between White and Blue, as Sprinco describes it. Buffers: carbine 3.0, H 3.8, H2 4.6 and H3 5.2 oz (H3s are sold from 5.0 to 5.4 oz).</li>
+          <li>Gas ports: published factory sizes where known, for example 0.0625 in on 14.5 and 16 in carbine gas, 0.070 in on a 10.3 in carbine, 0.0785 in on a 13.7 in mid-length, 0.093 in on a 20 in rifle. Pistol and intermediate ports are estimates; intermediate sizes are set to give the same margin as the published mid-length and rifle ports. Enter your own if you know it.</li>
+          <li>Suppressors are described only by internal volume and an effective exit opening (5.56 conventional about 0.05 in², reduced backpressure about 0.08 in², flow-through about 0.25 in²; .30-cal cans larger). These are estimates, not measurements of any product.</li>
+          <li>“Gas vs minimum” compares your gas opening with the smallest one that still locks the bolt back. From 1 to 1.25 times the minimum is the ideal range, the green band on the graph. Up to twice the minimum reads as moderately overgassed; twice or more, overgassed. With published factory ports and no suppressor, rifles land at about 1.2 to 1.8 times the minimum, so a dirty rifle, weak ammunition or a heavier buffer can leave one short of locking back.</li>
+          <li>“Cycles” means the carrier reaches full stroke at 3 ft/s or more. The model does not simulate the forward stroke, feeding, bolt bounce, fouling or temperature, or how gas splits between the ejection port and the charging handle.</li>
+          <li>Use the numbers to compare setups. The milligram values are rough; the differences between setups are more reliable than the totals.</li>
+        </ul>
+      </details>
+
+      <button type="button" class="add-row sup-remove" id="sup-remove" data-sup-done>Remove suppressor</button>
     </div>
 
     <!-- ===== Range log ===== -->
@@ -726,6 +843,7 @@
   <datalist id="location-list"></datalist>
 
   <!-- Pure logic (also loaded by the tests), then the app itself, in this order -->
+  <script src="suppressor-model.js"></script>
   <script src="logic.js"></script>
   <script src="icons.js"></script>
   <script src="app/core.js"></script>
@@ -734,6 +852,7 @@
   <script src="app/lists.js"></script>
   <script src="app/overview.js"></script>
   <script src="app/firearms.js"></script>
+  <script src="app/suppressor.js"></script>
   <script src="app/range.js"></script>
   <script src="app/maintenance.js"></script>
   <script src="app/supplies.js"></script>

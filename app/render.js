@@ -7,7 +7,7 @@ function pageBack(page) {
   return null;
 }
 
-const VIEWS = ['overview', 'firearms', 'firearm', 'task', 'range', 'maintenance', 'parts', 'ammo', 'settings', 'print', 'welcome'];
+const VIEWS = ['overview', 'firearms', 'firearm', 'suppressor', 'task', 'range', 'maintenance', 'parts', 'ammo', 'settings', 'print', 'welcome'];
 
 function render() {
   const page = currentPage();
@@ -16,8 +16,9 @@ function render() {
   resetCollapsiblesOnTabChange(page);
 
   document.title = page.slug ? `${page.name} · ${APP_NAME}` : APP_NAME;
-  // A firearm's page draws its own heading; Home's is the app's name.
-  $('page-head').hidden = Boolean(page.firearmId || page.taskId);
+  // A firearm's page (and its task and suppressor pages) draws its own
+  // heading; Home's is the app's name.
+  $('page-head').hidden = Boolean(page.firearmId || page.taskId || page.suppressorFor);
   $('page-icon').hidden = true;
   const back = pageBack(page);
   $('page-back').hidden = !back;
@@ -36,6 +37,7 @@ function render() {
 
   const view = page.slug === '' ? 'overview'
     : page.firearmId ? 'firearm'
+    : page.suppressorFor ? 'suppressor'
     : page.taskId ? 'task'
     : page.parent === 'settings' ? 'settings'
     : page.slug;
@@ -44,6 +46,8 @@ function render() {
   if (view === 'overview') renderOverview();
   if (view === 'firearms') renderFirearms();
   if (view === 'firearm') renderFirearm(page);
+  if (view === 'suppressor') renderSuppressor(page);
+  else leaveSuppressor();
   if (view === 'task') renderTask(page);
   if (view === 'range') renderRange();
   if (view === 'maintenance') renderMaintenance();
