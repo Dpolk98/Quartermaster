@@ -107,3 +107,50 @@ test('every valid barrel and gas system gives a finite result that cycles with a
     assert.ok(e.cycles, `${barrel} in ${gas} should cycle with a full gas port`);
   }
 });
+
+// ---------- Gas reaching the carrier (calibrated to BRL-MR-3599) and the verdicts ----------
+
+const PUBLISHED_PORTS = [[10.3, 'carbine'], [10.5, 'carbine'], [11.5, 'carbine'], [12.5, 'carbine'], [14.5, 'carbine'], [16, 'carbine'],
+  [13.7, 'mid'], [14.5, 'mid'], [16, 'mid'], [18, 'rifle'], [20, 'rifle']];
+const unsuppressed = (barrel, gas, load, buffer) => S.evaluate({ barrel, gas, load, bcg: 11.6, buffer, springF1: 6.2, springK: 5.9 / 3.75, can: { type: 'none' } },
+  { port: '', block: 'fixed', margin: '0' }, false, true);
+
+test('peak gas-key pressure stays near the 2,510 to 2,680 psi the Army measured', () => {
+  for (const [barrel, gas] of PUBLISHED_PORTS) for (const load of ['m193', 'm855', 'r223']) {
+    const p = S.makeParams({ barrel, gas, load, bcg: 11.6, buffer: 3, springF1: 6.2, springK: 5.9 / 3.75, can: { type: 'none' } });
+    const d = S.typicalPort(barrel, gas), pk = S.simulate(Math.PI / 4 * d * d * S.IN2, p).pgMax / S.PSI;
+    assert.ok(pk > 2200 && pk < 3400, `${barrel} in ${gas} ${load}: ${Math.round(pk)} psi`);
+  }
+});
+
+test('unsuppressed rifles with published ports and an H buffer cycle without reading overgassed', () => {
+  for (const [barrel, gas] of PUBLISHED_PORTS) for (const load of Object.keys(S.LOADS)) {
+    const e = unsuppressed(barrel, gas, load, 3.8), k = e.a / e.amin;
+    assert.ok(e.cycles, `${barrel} in ${gas} ${load} should cycle`);
+    assert.ok(k > 1.1 && k < S.OVERGASSED, `${barrel} in ${gas} ${load}: ${k.toFixed(2)}x`);
+    assert.notEqual(S.verdict(e)[0], 'Overgassed');
+  }
+});
+
+test('a conventional can on the default rifle reads overgassed; a flow-through can does not', () => {
+  const s = { ...S.DEFAULT_SETUP };
+  assert.equal(S.verdict(S.evaluate(S.configFrom(s), s, false, true))[0], 'Overgassed');
+  const f = { ...s, design: 'flow' };
+  assert.notEqual(S.verdict(S.evaluate(S.configFrom(f), f, false, true))[0], 'Overgassed');
+});
+
+test('verdicts: ideal up to 1.25 times the minimum, moderately overgassed below twice, then overgassed', () => {
+  const v = (k) => S.verdict({ cycles: true, capped: false, a: k, amin: 1 })[0];
+  assert.equal(v(1.1), 'Tuned close to minimum');
+  assert.equal(v(1.25), 'Moderately overgassed');
+  assert.equal(v(1.99), 'Moderately overgassed');
+  assert.equal(v(2), 'Overgassed');
+});
+
+test('the ideal band runs from the minimum gas to 1.25 times it', () => {
+  const s = { ...S.DEFAULT_SETUP };
+  const e = S.evaluate(S.configFrom(s), s, false, true), b = S.idealBand(e);
+  assert.ok(b && b.pLo > 0 && b.pHi > b.pLo, 'more gas unlocks earlier, at higher pressure');
+  assert.ok(b.tLo > 0 && b.tLo <= b.tHi);
+  assert.equal(S.idealBand({ amin: NaN }), null);
+});

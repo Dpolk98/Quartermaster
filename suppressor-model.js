@@ -36,6 +36,13 @@
   // its own published velocity. Bore area: .219/.224 in land/groove; case capacity 1.85 cm3 (28.5 gr
   // of water). Powder charges are estimates.
   const BORE_A = 0.038 * IN2, CASE_V = 0.113 * IN3, GR = 64.79891e-6, ETA = 0.7455;
+  // Effective flow coefficient of the gas path (port, gas block, gas tube, key), from the barrel into
+  // the carrier. Calibrated, not measured: at 0.45 the peak carrier-key pressure comes out at about
+  // 2,300 to 3,500 psi with carbine, mid-length and rifle gas and the four loads. The Army Ballistic Research Laboratory
+  // measured 17.31 and 18.48 MPa (2,510 and 2,680 psi) peak bolt-cavity pressure in the M231, an
+  // M16-derived 5.56 weapon (BRL-MR-3599, 1987). The plain 0.85 gave 4,500 to 5,150 psi and made
+  // every rifle read two to three times the gas it needs, even unsuppressed.
+  const CD_GAS = 0.45;
   // k fitted to: M193 3,250 fps from 20 in (1963 specification); M855 is the curve itself;
   // Mk 262 2,750 fps from 18 in (Mk 12 SPR); Federal AE223 3,240 fps from its 24 in test barrel.
   const LOADS = {
@@ -90,12 +97,14 @@
   // Typical factory gas-port diameters (in). Published (Soldier Systems, "Fighting Gun 101: Gas
   // Ports"): TDP Mk18 10.3 carbine .070, M4 14.5 carbine .0625, Mk12 18 rifle .0995, M16 20 rifle
   // .093; SOLGW 10.5 carbine .073, 11.5 .071, 12.5 .068, 16 carbine .0625, 13.7 mid .0785,
-  // 14.5 mid .077, 16 mid .076. Pistol, intermediate and the lengths not listed are estimates.
+  // 14.5 mid .077, 16 mid .076. Pistol, intermediate and the lengths not listed are estimates;
+  // intermediate sizes are set to give the same margin over the minimum (about 1.45 times, with M193
+  // and a carbine buffer) as the published mid-length and rifle ports.
   function typicalPort(barrel, gas) {
     if (gas === 'pistol') return 0.060;
     if (gas === 'carbine') return barrel <= 10.3 ? 0.070 : barrel <= 10.5 ? 0.073 : barrel <= 11.5 ? 0.071 : barrel <= 12.5 ? 0.068 : 0.0625;
     if (gas === 'mid') return barrel <= 13.7 ? 0.0785 : barrel <= 14.5 ? 0.077 : 0.076;
-    if (gas === 'intermediate') return barrel <= 16 ? 0.078 : 0.082;
+    if (gas === 'intermediate') return barrel <= 14.5 ? 0.099 : barrel <= 16 ? 0.093 : barrel <= 18 ? 0.088 : 0.085;
     if (gas === 'rifle') return barrel <= 18 ? 0.0995 : 0.093;
     return 0.07;
   }
@@ -135,7 +144,7 @@
       V_bore: boreVol(cfg.barrel), V_can: can.vol * IN3, A_bore: BORE_A, A_exit: can.exit * IN2, A_muz: BORE_A * 3.0,
       preT, preP, preTemp, t_exit: tExit - tPort, P_exit: boreP(cfg.barrel, ld), T_exit: boreT(cfg.barrel, ld),
       V_gs0: (0.0079 * g.tube + 0.018) * IN3, A_vent: 0.0139 * IN2, A_tube: 0.0079 * IN2,
-      tau_d: 0.25e-3 * g.tube / 11.75, tau_h_can: 2e-3, tau_h_bore: 5e-3, tau_h_gs: 2e-3, T_wall: 400, Cd: 0.85,
+      tau_d: 0.25e-3 * g.tube / 11.75, tau_h_can: 2e-3, tau_h_bore: 5e-3, tau_h_gs: 2e-3, T_wall: 400, Cd: 0.85, Cd_g: CD_GAS,
       t_end: 60e-3, tPortAfterIgnition: tPort, tExitAfterIgnition: tExit, muzzleFps: B.muzzleFps, can,
     };
   }
@@ -161,7 +170,7 @@
     let x = 0, v = 0; const m1 = p.m_front + p.m_buf + p.m_spr;
     let joined = false, reached = false, stopped = false;
     let t_dwell = -1, t_unl = -1, t_full = -1, P_unl = 0, v_unl = 0, vmax = 0, v_full = 0;
-    let G_gs = 0, G_ch = 0, G_in = 0, G_out = 0;
+    let G_gs = 0, G_ch = 0, G_in = 0, G_out = 0, pgMax = 0;
     let t = 0, lastRec = -1;
     while (t < p.t_end) {
       const dt = t < TSW ? DT1 : DT2;
@@ -176,9 +185,10 @@
       if (td >= 0) { while (hj + 1 < hT.length && hT[hj + 1] <= td) hj++; Pbd = hP[hj]; Tbd = hTemp[hj]; }
       const Ts = U_s / (m_s * CV), Ps = m_s * RG * Ts / p.V_can;
       const Tg = U_g / (m_g * CV), Pg = m_g * RG * Tg / V_g;
+      if (Pg > pgMax) pgMax = Pg;
       let mg_in, Tin;
-      if (Pbd >= Pg) { mg_in = mflow(Pbd, Tbd, Pg, a_g, p.Cd); Tin = Tbd; }
-      else { mg_in = -mflow(Pg, Tg, Pb, a_g, p.Cd); Tin = Tg; }
+      if (Pbd >= Pg) { mg_in = mflow(Pbd, Tbd, Pg, a_g, p.Cd_g); Tin = Tbd; }
+      else { mg_in = -mflow(Pg, Tg, Pb, a_g, p.Cd_g); Tin = Tg; }
       let Av = x < p.x_unlock ? 0 : p.A_vent; if (x >= p.x_key) Av += p.A_tube;
       const mg_out = mflow(Pg, Tg, P0, Av, p.Cd);
       let mb_can = 0, Tbc = Tb, mb_leak = 0, m_exit = 0;
@@ -223,7 +233,7 @@
       t += dt;
       if (stopped && t > 25e-3 && Pb < P0 * 1.02 && Ps < P0 * 1.02 && Pg < P0 * 1.02) break;
     }
-    return { reached, t_dwell, t_unl, t_full, P_unl, v_unl, vmax, v_full, G_gs, G_ch, G_in, G_out, x, rec };
+    return { reached, t_dwell, t_unl, t_full, P_unl, v_unl, vmax, v_full, G_gs, G_ch, G_in, G_out, pgMax, x, rec };
   }
 
   function ok(a, p, vreq) { const r = simulate(a, p); return r.reached && r.v_full >= vreq; }
@@ -324,20 +334,34 @@
     return { p, a, amin, portA, capped, r, cycles, face: (r.G_gs + r.G_ch) * 1e6 };
   }
 
+  // Gas against the minimum that locks the bolt back. The ideal range is 1 to 1.25 times the
+  // minimum. Up to twice the minimum reads "Moderately overgassed" (Daniel, 2026-12-06: a rifle a
+  // little over the ideal shouldn't read as one that will run poorly); twice or more, "Overgassed".
+  const IDEAL = [1, 1.25], OVERGASSED = 2;
   // A short verdict and its tone: bad, good, or '' for in between.
   function verdict(e) {
     if (!e.cycles) return ['Short-strokes: will not lock back', 'bad'];
     if (e.capped) return ['Gas block wide open', 'bad'];
     const k = e.a / e.amin;
     if (!isFinite(k)) return ['Cycles', ''];
-    if (k < 1.25) return ['Tuned close to minimum', 'good'];
-    if (k < 1.75) return ['Moderately overgassed', ''];
+    if (k < IDEAL[1]) return ['Tuned close to minimum', 'good'];
+    if (k < OVERGASSED) return ['Moderately overgassed', ''];
     return ['Overgassed', 'bad'];
+  }
+
+  // Barrel pressure (psi above atmosphere) and time (s) at unlock across the ideal range: with
+  // exactly the minimum gas, and with 1.25 times it. Null when there is no minimum to go by.
+  function idealBand(e) {
+    if (!(e && isFinite(e.amin))) return null;
+    const at = (f) => simulate(e.amin * f * IN2, e.p);
+    const lo = at(IDEAL[0]), hi = at(IDEAL[1]);
+    if (!(lo.t_unl > 0 && hi.t_unl > 0)) return null;
+    return { pLo: lo.P_unl / PSI - 14.7, pHi: hi.P_unl / PSI - 14.7, tLo: hi.t_unl, tHi: lo.t_unl };
   }
 
   const api = {
     IN, IN2, IN3, OZ, LBF, PSI, P0, GAS, CAN, LOADS, typicalPort, canParams, ballistics, boreP, makeParams, simulate, minGas, mflow,
-    PORT_PRESSURES, ETA, BARRELS, BUFFERS, SPRINGS, SPRING_TRAVEL, BLOCKS, BCGS, BORES, SIZES, DESIGNS, DEFAULT_SETUP,
+    PORT_PRESSURES, ETA, CD_GAS, IDEAL, OVERGASSED, idealBand, BARRELS, BUFFERS, SPRINGS, SPRING_TRAVEL, BLOCKS, BCGS, BORES, SIZES, DESIGNS, DEFAULT_SETUP,
     normalizeSuppressor, validGas, configFrom, evaluate, verdict,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ARModel = api;

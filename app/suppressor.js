@@ -232,10 +232,12 @@ function showSuppressorResult(e) {
   $('sup-verdict').textContent = text;
   $('sup-verdict').className = `sup-verdict ${SUP_TONE[tone]}`;
   const ratio = e.a / e.amin;
+  if (e.band === undefined) e.band = SUPPRESSOR.idealBand(e);
   $('sup-facts').innerHTML = [
     ['Gas vs minimum', isFinite(ratio) ? `${supFmt(ratio, 2)}×` : '–'],
     ['Bolt unlocks', r.t_unl > 0 ? `${supFmt(r.t_unl * 1e3, 2)} ms` : 'Never'],
     ['Barrel pressure at unlock', r.t_unl > 0 ? `${supFmt(r.P_unl / SUPPRESSOR.PSI - 14.7)} psi` : '–'],
+    ['Ideal pressure at unlock', e.band ? `${supFmt(e.band.pLo)}–${supFmt(e.band.pHi)} psi` : '–'],
     ['Carrier after unlock', `${supFmt(r.v_unl / 0.3048, 1)} ft/s`],
     ['Carrier at full stroke', e.cycles ? `${supFmt(r.v_full / 0.3048, 1)} ft/s` : 'Stops short'],
     ['Muzzle velocity', `${supFmt(e.p.muzzleFps)} fps`],
@@ -282,8 +284,24 @@ function drawSuppressorChart(e) {
   }
   const te = e.p.t_exit;
   const exit = `<line x1="${X(te)}" x2="${X(te)}" y1="${T}" y2="${T + h}" class="sup-exit"/><text x="${X(te) + 5}" y="${T + 29}">bullet exits</text>`;
-  svg.innerHTML = `${grid}${shade}${exit}<text x="${L - 6}" y="${T - 9}" text-anchor="end">psi</text><text x="${L + w + 6}" y="${T - 9}">in</text>`
-    + `<path d="${px}" class="sup-line-x"/><path d="${pp}" class="sup-line-p"/>`;
+  // The ideal range: barrel pressure at unlock with 1 to 1.25 times the minimum gas, as a green
+  // band across the chart (at least 10 px tall so a narrow range still shows), labelled at the
+  // left where the lines never are, and a dot where this setup's bolt unlocks, in the verdict's colour.
+  if (e.band === undefined) e.band = SUPPRESSOR.idealBand(e);
+  let band = '', dot = '';
+  if (e.band) {
+    const y1 = Y(e.band.pHi), y2 = Y(e.band.pLo), mid = (y1 + y2) / 2;
+    const top = Math.min(y1, mid - 5), bot = Math.max(y2, mid + 5);
+    band = `<rect x="${L}" y="${top.toFixed(1)}" width="${w}" height="${(bot - top).toFixed(1)}" class="sup-ideal"/>`
+      + `<text x="${L + 4}" y="${(bot + 13).toFixed(1)}" class="sup-ideal-label">ideal</text>`;
+  }
+  if (r.t_unl > 0 && r.t_unl < tmax) {
+    const [, tone] = SUPPRESSOR.verdict(e), cx = X(r.t_unl), cy = Y(r.P_unl / SUPPRESSOR.PSI - 14.7);
+    dot = `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" class="sup-yours ${SUP_TONE[tone]}"/>`
+      + `<text x="${(cx + 8).toFixed(1)}" y="${(cy - 8).toFixed(1)}" class="sup-yours-label ${SUP_TONE[tone]}">yours</text>`;
+  }
+  svg.innerHTML = `${grid}${shade}${exit}${band}<text x="${L - 6}" y="${T - 9}" text-anchor="end">psi</text><text x="${L + w + 6}" y="${T - 9}">in</text>`
+    + `<path d="${px}" class="sup-line-x"/><path d="${pp}" class="sup-line-p"/>${dot}`;
 }
 
 new ResizeObserver(() => { if (supShown && supLast) drawSuppressorChart(supLast); }).observe($('sup-fig'));
