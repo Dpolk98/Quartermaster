@@ -15,10 +15,9 @@ $('sup-load').innerHTML = supOptions(Object.entries(SUPPRESSOR.LOADS).map(([k, l
 $('sup-barrel').innerHTML = supOptions(SUPPRESSOR.BARRELS.map((b) => [b, `${b} in`]));
 $('sup-gas').innerHTML = supOptions(Object.entries(SUPPRESSOR.GAS).map(([k, g]) => [k, g.name]));
 $('sup-block').innerHTML = supOptions(Object.entries(SUPPRESSOR.BLOCKS));
-$('sup-sized').innerHTML = supOptions(Object.entries(SUPPRESSOR.SIZED));
 $('sup-bcg').innerHTML = supOptions(Object.entries(SUPPRESSOR.BCGS));
 $('sup-buffer').innerHTML = supOptions(SUPPRESSOR.BUFFERS.map(([n, v]) => [v, n]));
-$('sup-spring').innerHTML = supOptions(SUPPRESSOR.SPRINGS.map(([n, v]) => [v, n]));
+$('sup-spring').innerHTML = supOptions(SUPPRESSOR.SPRINGS.map(([n, id]) => [id, n]));
 $('sup-cal').innerHTML = supOptions(Object.entries(SUPPRESSOR.BORES));
 $('sup-size').innerHTML = supOptions(Object.entries(SUPPRESSOR.SIZES));
 $('sup-design').innerHTML = supOptions(Object.entries(SUPPRESSOR.DESIGNS));
@@ -186,9 +185,8 @@ function runSuppressor() {
   const s = supSetup(fa);
   const barrel = parseFloat(s.barrel);
   $('sup-adjbox').hidden = s.block !== 'adj';
-  $('sup-dedbox').hidden = s.block !== 'ded';
   $('sup-bufcl').hidden = s.buffer !== '0';
-  $('sup-sprcl').hidden = s.spring !== '0';
+  $('sup-sprcl').hidden = s.spring !== 'custom';
   $('sup-marginv').textContent = `${s.margin}%`;
   const typical = supPort(SUPPRESSOR.typicalPort(barrel, s.gas));
   $('sup-port').placeholder = typical;
@@ -197,7 +195,7 @@ function runSuppressor() {
   $('sup-gaswarn').hidden = valid;
   $('sup-gaswarn').textContent = valid ? '' : `${SUPPRESSOR.GAS[s.gas].name} gas puts the port too close to the muzzle of a ${barrel} in barrel. Pick a shorter gas system.`;
   $('sup-gridlead').textContent = 'Gas to face for each buffer and spring, with this barrel, gas block and suppressor.'
-    + (s.block === 'adj' ? ' With an adjustable block, each one is retuned to the same setting above its own minimum.' : '');
+    + (s.block === 'adj' ? ' With a set screw adjustable block, each one is retuned to the same setting above its own minimum.' : '');
 
   $('sup-finish').disabled = !valid;
 
@@ -298,13 +296,14 @@ function compareSuppressor(s, cur, my) {
   const key = supKey(s);
   const out = supCompared.get(key) || remember(supCompared, key, {});
   const bufs = SUPPRESSOR.BUFFERS.filter((b) => b[1]);
-  const sprs = SUPPRESSOR.SPRINGS.filter((b) => b[1]);
+  // Sprinco White is the same spring as mil-spec by Sprinco's own rating, so it gets no column.
+  const sprs = SUPPRESSOR.SPRINGS.filter((b) => !['custom', 'white'].includes(b[1]));
   const jobs = [
-    ...bufs.flatMap((b) => sprs.map((sp) => ({ id: `${b[1]}|${sp[1]}`, over: { buffer: b[1], springF1: sp[1] }, needMin: false }))),
+    ...bufs.flatMap((b) => sprs.map((sp) => ({ id: `${b[1]}|${sp[1]}`, over: { buffer: b[1], springF1: sp[2], springK: (sp[3] - sp[2]) / SUPPRESSOR.SPRING_TRAVEL }, needMin: false }))),
     ...SUP_CANS.map(([n, d]) => ({ id: `can|${n}`, over: { can: d.type ? d : { type: 'can', caliber: s.cal, design: d, size: s.size } }, needMin: true })),
   ];
   const curB = parseFloat(s.buffer) || parseFloat(s.bufc);
-  const curS = parseFloat(s.spring) || parseFloat(s.sprc);
+  const curS = s.spring === 'white' ? 'milspec' : s.spring;
   const cells = bufs.length * sprs.length;
 
   const draw = () => {
@@ -317,12 +316,13 @@ function compareSuppressor(s, cur, my) {
       if (!o) return `<td class="cell${here}">…</td>`;
       if (!o.cycles) return `<td class="cell short${here}">short</td>`;
       const f = mx > mn ? (o.face - mn) / (mx - mn) : 0;
-      return `<td class="cell${here}" style="--heat:${Math.round(6 + f * 30)}%">${supFmt(o.face)}</td>`;
+      // Red mixed toward black: the least gas is the darkest cell, in every theme.
+      return `<td class="cell${here}" style="--heat:${Math.round(20 + f * 40)}%">${supFmt(o.face)}</td>`;
     }).join('')}</tr>`).join('');
     $('sup-grid').innerHTML = `${head}<tbody>${body}</tbody>`;
     const done = Object.keys(out).filter((k) => !k.startsWith('can|')).length;
     $('sup-gridstat').textContent = done < cells ? `Working: ${done} of ${cells}`
-      : 'Milligrams of gas per shot. Darker means more gas. Outlined: your parts. “short”: won’t lock back.';
+      : 'Milligrams of gas per shot. Darker means less gas. Outlined: your parts. “short”: won’t lock back.';
     $('sup-cans').innerHTML = `<thead><tr><th>Can design</th><th>Gas to face</th><th>vs yours</th></tr></thead><tbody>${SUP_CANS.map(([n]) => {
       const o = out[`can|${n}`];
       if (!o) return `<tr><td>${n}</td><td>…</td><td>…</td></tr>`;

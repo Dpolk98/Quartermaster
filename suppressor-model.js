@@ -11,6 +11,8 @@
 // strings, the way the page's fields give them; normalizeSuppressor checks it.
 
 (function (root) {
+  // Load pressure scales, fitted to published velocities (see LOADS).
+  const K_M193 = 1.0647, K_OTM77 = 1.0515, K_R223 = 0.9716;
   const IN = 0.0254, IN2 = IN * IN, IN3 = IN2 * IN, OZ = 0.0283495, LBF = 4.44822, PSI = 6894.76;
   const P0 = 101325, T0 = 300, GAM = 1.25, RG = 332, CV = RG / (GAM - 1), CP = CV + RG;
   const CRIT = Math.pow(2 / (GAM + 1), GAM / (GAM - 1));
@@ -24,19 +26,35 @@
   }
 
   // ---------- interior ballistics ----------
-  // Pressure-travel law fitted through published M855 gas-port pressures (carbine 33,000 psi @7.8 in,
-  // mid 26,500 psi @9.8 in from the bolt face). Energy efficiency 0.77 fits published M855 velocities.
-  // Each load scales the curve (k) to fit its own published velocities; charge weights are estimates.
-  const BORE_A = 0.038 * IN2, CASE_V = 0.113 * IN3, GR = 64.79891e-6, ETA = 0.7697;
+  // Pressure-travel law through the published M855 gas-port pressures: carbine 33,000 psi,
+  // mid-length 27,000 psi and rifle 19,000 psi (SSUSA, "AR-15 Architecture: The Key To Function"),
+  // at 7.8, 9.8 and 12.8 in from the bolt face. Between and beyond those points pressure falls as a
+  // power of the bore volume behind the bullet, with the power of the nearest pair of points.
+  // Capped at 55,000 psi, the SAAMI maximum for .223 Rem (SADJ measured 55,744 psi for M855 3 in
+  // from the bolt face). The energy efficiency ETA fits the published Swedish SS109/M855 velocity
+  // table (8.3 to 20 in, Wikipedia "5.56x45mm NATO"); each other load scales the curve (k) to fit
+  // its own published velocity. Bore area: .219/.224 in land/groove; case capacity 1.85 cm3 (28.5 gr
+  // of water). Powder charges are estimates.
+  const BORE_A = 0.038 * IN2, CASE_V = 0.113 * IN3, GR = 64.79891e-6, ETA = 0.7455;
+  // k fitted to: M193 3,250 fps from 20 in (1963 specification); M855 is the curve itself;
+  // Mk 262 2,750 fps from 18 in (Mk 12 SPR); Federal AE223 3,240 fps from its 24 in test barrel.
   const LOADS = {
-    m193: { name: '5.56 M193, 55 gr FMJ', bullet: 55, charge: 26.0, k: 0.937 },
+    m193: { name: '5.56 M193, 55 gr FMJ', bullet: 55, charge: 26.0, k: K_M193 },
     m855: { name: '5.56 M855, 62 gr FMJ', bullet: 62, charge: 25.8, k: 1.0 },
-    otm77: { name: '5.56 77 gr OTM (Mk 262 type)', bullet: 77, charge: 24.0, k: 0.976 },
-    r223: { name: '.223 Rem 55 gr FMJ (AE223 type)', bullet: 55, charge: 25.0, k: 0.890 },
+    otm77: { name: '5.56 77 gr OTM (Mk 262 type)', bullet: 77, charge: 24.0, k: K_OTM77 },
+    r223: { name: '.223 Rem 55 gr FMJ (AE223 type)', bullet: 55, charge: 25.0, k: K_R223 },
   };
-  const NEXP = Math.log(33000 / 26500) / Math.log((0.113 + 0.038 * 9.8) / (0.113 + 0.038 * 7.8));
+  const PORT_PRESSURES = [[7.8, 33000], [9.8, 27000], [12.8, 19000]]; // in from bolt face, psi (M855)
   function boreVol(xin) { return CASE_V + BORE_A * xin * IN; }
-  function boreP(xin, ld) { const k = (ld || LOADS.m193).k; return Math.min(55000 * k, 26500 * k * Math.pow(boreVol(9.8) / boreVol(xin), NEXP)) * PSI; }
+  function m855P(xin) {
+    const V = boreVol(xin), pts = PORT_PRESSURES;
+    let i = 0;
+    while (i < pts.length - 2 && V > boreVol(pts[i + 1][0])) i++;
+    const [x1, p1] = pts[i], [x2, p2] = pts[i + 1];
+    const n = Math.log(p1 / p2) / Math.log(boreVol(x2) / boreVol(x1));
+    return Math.min(55000, p1 * Math.pow(boreVol(x1) / V, n));
+  }
+  function boreP(xin, ld) { const k = (ld || LOADS.m193).k; return Math.min(55000, m855P(xin) * k) * PSI; }
   function boreT(xin, ld) { return boreP(xin, ld) * boreVol(xin) / (ld.charge * GR * RG); }
   const ballCache = {};
   function ballistics(L, loadKey) {
@@ -69,11 +87,14 @@
     intermediate: { name: 'Intermediate', port: 11.8, tube: 13.75 },
     rifle: { name: 'Rifle', port: 12.8, tube: 15.0 },
   };
-  // typical factory gas-port diameters (in); published where noted on the page, otherwise estimates
+  // Typical factory gas-port diameters (in). Published (Soldier Systems, "Fighting Gun 101: Gas
+  // Ports"): TDP Mk18 10.3 carbine .070, M4 14.5 carbine .0625, Mk12 18 rifle .0995, M16 20 rifle
+  // .093; SOLGW 10.5 carbine .073, 11.5 .071, 12.5 .068, 16 carbine .0625, 13.7 mid .0785,
+  // 14.5 mid .077, 16 mid .076. Pistol, intermediate and the lengths not listed are estimates.
   function typicalPort(barrel, gas) {
     if (gas === 'pistol') return 0.060;
-    if (gas === 'carbine') return barrel <= 11.5 ? 0.070 : barrel <= 12.5 ? 0.067 : 0.0625;
-    if (gas === 'mid') return barrel <= 12.5 ? 0.078 : barrel <= 14.5 ? 0.072 : barrel <= 16 ? 0.075 : 0.078;
+    if (gas === 'carbine') return barrel <= 10.3 ? 0.070 : barrel <= 10.5 ? 0.073 : barrel <= 11.5 ? 0.071 : barrel <= 12.5 ? 0.068 : 0.0625;
+    if (gas === 'mid') return barrel <= 13.7 ? 0.0785 : barrel <= 14.5 ? 0.077 : 0.076;
     if (gas === 'intermediate') return barrel <= 16 ? 0.078 : 0.082;
     if (gas === 'rifle') return barrel <= 18 ? 0.0995 : 0.093;
     return 0.07;
@@ -103,7 +124,9 @@
       const x = g.port + (cfg.barrel - g.port) * i / NS;
       preT[i] = B.timeAt(x) - tPort; preP[i] = boreP(x, ld); preTemp[i] = boreT(x, ld);
     }
-    const sprF1 = cfg.springF1, sprK = 1.571 * cfg.springF1 / 6.2;
+    // Spring rate: measured for the listed springs; for a custom spring, the mil-spec carbine
+    // spring's 1.57 lb/in scaled by its bolt-closed force.
+    const sprF1 = cfg.springF1, sprK = cfg.springK || 1.571 * cfg.springF1 / 6.2;
     const dth = (22.5 * Math.PI / 180) / (0.213 * IN);
     return {
       m_front: (cfg.bcg - 2.0) * OZ, m_bolt: 2.0 * OZ, m_buf: cfg.buffer * OZ, m_spr: 0.2 * OZ, m_case: 0.22 * OZ,
@@ -216,9 +239,26 @@
   // ---------- The page's choices ----------
   const BARRELS = [7.5, 8.5, 10.3, 10.5, 11.5, 12.5, 13.7, 14.5, 16, 18, 20];
   const BUFFERS = [['Carbine (3.0 oz)', 3.0], ['H / H1 (3.8 oz)', 3.8], ['H2 (4.6 oz)', 4.6], ['H3 (5.2 oz)', 5.2], ['Custom', 0]];
-  const SPRINGS = [['Mil-spec (6.2 lb)', 6.2], ['Sprinco White (6.9 lb)', 6.9], ['Sprinco White Hot (7.4 lb)', 7.4], ['Sprinco Blue (7.9 lb)', 7.9], ['Sprinco Red (8.6 lb)', 8.6], ['Custom', 0]];
-  const BLOCKS = { fixed: 'Fixed (full gas port)', adj: 'Adjustable', ded: 'Dedicated suppressed setting' };
-  const SIZED = { conventional: 'Conventional 5.56 can', rbp: 'Reduced-backpressure 5.56 can' };
+  // Carbine action springs: [label, id, lb with the bolt closed (6.75 in), lb locked back (3.0 in)].
+  // Mil-spec: 1.57 lb/in, 10.7 in free length, from the mil-spec analysis in Blowback9's carbine
+  // spring tests (mil-spec target 11 to 13 lb at 3.0 in). Sprinco White: Sprinco states it equals a
+  // new mil-spec M4 carbine spring. Blue and Red: measured by Blowback9 (Blue 7.0 and 7.9 lb closed
+  // in two tests, 14.5 lb locked back; Red 8.5 lb closed in two of three tests, 15.0 lb locked back).
+  // White Hot: Sprinco states it falls between White and Blue; the midpoint is an estimate.
+  const SPRINGS = [
+    ['Mil-spec (6.2 lb)', 'milspec', 6.2, 12.1],
+    ['Sprinco White (6.2 lb)', 'white', 6.2, 12.1],
+    ['Sprinco White Hot (6.9 lb)', 'whitehot', 6.9, 13.3],
+    ['Sprinco Blue (7.5 lb)', 'blue', 7.5, 14.5],
+    ['Sprinco Red (8.5 lb)', 'red', 8.5, 15.0],
+    ['Custom', 'custom', 0, 0],
+  ];
+  const SPRING_TRAVEL = 3.75; // in, bolt closed to locked back (6.75 to 3.0 in)
+  // Setups saved before springs had ids stored the closed force instead.
+  const OLD_SPRINGS = { '6.2': 'milspec', '6.9': 'white', '7.4': 'whitehot', '7.9': 'blue', '8.6': 'red', '0': 'custom' };
+  // (A 'dedicated suppressed setting' block was removed: Daniel found it inaccurate. A setup
+  // saved with it loads as a fixed block.)
+  const BLOCKS = { fixed: 'Fixed (full gas port)', adj: 'Set screw adjustable' };
   const BCGS = { '11.6': 'Standard (11.6 oz)', '8.5': 'Lightweight (8.5 oz)' };
   const BORES = { '556': '5.56 bore', '30': '.30 cal bore on a 5.56 rifle' };
   const SIZES = { compact: 'Compact (about 6 in³ inside)', standard: 'Standard (about 9 in³ inside)', large: 'Large (about 13 in³ inside)' };
@@ -226,7 +266,7 @@
   // Where a new setup starts (Daniel's defaults, 2026-12-06): M193 from a
   // 16 in carbine-gas barrel, fixed gas block, carbine buffer, mil-spec
   // carbine spring, standard 5.56 can with conventional baffles.
-  const DEFAULT_SETUP = { load: 'm193', barrel: '16', gas: 'carbine', port: '', block: 'fixed', margin: '5', sized: 'rbp', bcg: '11.6', buffer: '3', spring: '6.2', bufc: '3', sprc: '6.2', cal: '556', size: 'standard', design: 'conventional' };
+  const DEFAULT_SETUP = { load: 'm193', barrel: '16', gas: 'carbine', port: '', block: 'fixed', margin: '5', bcg: '11.6', buffer: '3', spring: 'milspec', bufc: '3', sprc: '6.2', cal: '556', size: 'standard', design: 'conventional' };
 
   const pick = (v, allowed, fallback) => (allowed.includes(String(v)) ? String(v) : fallback);
   const inRange = (v, lo, hi, fallback) => {
@@ -245,10 +285,9 @@
       port: inRange(s.port, 0.03, 0.15, ''),
       block: pick(s.block, Object.keys(BLOCKS), D.block),
       margin: pick(s.margin, Array.from({ length: 13 }, (_, i) => String(i * 5)), D.margin),
-      sized: pick(s.sized, Object.keys(SIZED), D.sized),
       bcg: pick(s.bcg, Object.keys(BCGS), D.bcg),
       buffer: pick(s.buffer, BUFFERS.map((b) => String(b[1])), D.buffer),
-      spring: pick(s.spring, SPRINGS.map((b) => String(b[1])), D.spring),
+      spring: pick(OLD_SPRINGS[s.spring] || s.spring, SPRINGS.map((b) => b[1]), D.spring),
       bufc: inRange(s.bufc, 2, 10, D.bufc),
       sprc: inRange(s.sprc, 4, 14, D.sprc),
       cal: pick(s.cal, Object.keys(BORES), D.cal),
@@ -262,22 +301,13 @@
 
   function configFrom(s, over) {
     const buf = parseFloat(s.buffer) || parseFloat(s.bufc) || 5.2;
-    const spr = parseFloat(s.spring) || parseFloat(s.sprc) || 7.4;
-    const cfg = { barrel: parseFloat(s.barrel), gas: s.gas, load: s.load, bcg: parseFloat(s.bcg), buffer: buf, springF1: spr,
+    const sp = SPRINGS.find((x) => x[1] === s.spring);
+    const custom = !sp || sp[1] === 'custom';
+    const spr = custom ? parseFloat(s.sprc) || 6.2 : sp[2];
+    const rate = custom ? undefined : (sp[3] - sp[2]) / SPRING_TRAVEL;
+    const cfg = { barrel: parseFloat(s.barrel), gas: s.gas, load: s.load, bcg: parseFloat(s.bcg), buffer: buf, springF1: spr, springK: rate,
       can: { type: 'can', caliber: s.cal, design: s.design, size: s.size } };
     return Object.assign(cfg, over || {});
-  }
-
-  // A dedicated suppressed setting: a fixed restriction with a 30% margin
-  // over a reference rifle (H buffer, mil-spec spring, M855), capped at the port.
-  const refCache = {};
-  function dedicatedArea(L, gas, sized, portA) {
-    const key = L + gas + sized;
-    if (!(key in refCache)) {
-      const p = makeParams({ barrel: L, gas, load: 'm855', bcg: 11.6, buffer: 3.8, springF1: 6.2, can: { type: 'can', caliber: '556', design: sized, size: 'standard' } });
-      refCache[key] = minGas(p) * 1.3;
-    }
-    return Math.min(portA, refCache[key]);
   }
 
   // One configuration: the gas opening used, the minimum that cycles, the
@@ -289,7 +319,6 @@
     const amin = (needMin || s.block === 'adj') ? minGas(p) : NaN;
     let a = portA, capped = false;
     if (s.block === 'adj') { a = amin * (1 + parseFloat(s.margin) / 100); if (!(a <= portA)) { a = portA; capped = true; } }
-    if (s.block === 'ded') a = dedicatedArea(cfg.barrel, cfg.gas, s.sized, portA);
     const r = simulate(a * IN2, p, { record });
     const cycles = r.reached && r.v_full >= 0.9144;
     return { p, a, amin, portA, capped, r, cycles, face: (r.G_gs + r.G_ch) * 1e6 };
@@ -308,7 +337,7 @@
 
   const api = {
     IN, IN2, IN3, OZ, LBF, PSI, P0, GAS, CAN, LOADS, typicalPort, canParams, ballistics, boreP, makeParams, simulate, minGas, mflow,
-    BARRELS, BUFFERS, SPRINGS, BLOCKS, SIZED, BCGS, BORES, SIZES, DESIGNS, DEFAULT_SETUP,
+    PORT_PRESSURES, ETA, BARRELS, BUFFERS, SPRINGS, SPRING_TRAVEL, BLOCKS, BCGS, BORES, SIZES, DESIGNS, DEFAULT_SETUP,
     normalizeSuppressor, validGas, configFrom, evaluate, verdict,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ARModel = api;

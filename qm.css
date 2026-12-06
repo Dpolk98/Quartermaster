@@ -440,8 +440,9 @@ dialog.sheet {
 .sup-table th, .sup-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
 .sup-table :is(th, td):first-child { text-align: left; padding-left: 0; }
 .sup-table thead th { color: var(--muted); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
-.sup-table td.cell { font-weight: 600; background: color-mix(in srgb, var(--bad) var(--heat, 0%), transparent); }
-.sup-table td.short { color: var(--bad); }
+.sup-table td.cell { font-weight: 600; color: #fff; background: color-mix(in srgb, var(--bad) var(--heat, 20%), #000); }
+.sup-table td.cell:not([style]) { color: var(--text); background: transparent; }
+.sup-table td.cell.short:not([style]) { color: var(--bad); }
 .sup-table td.cur { outline: 2px solid var(--accent); outline-offset: -2px; }
 #sup-gridstat { margin: var(--gap) 0 0; }
 #view-suppressor .card.sup-fold { padding: 0; }

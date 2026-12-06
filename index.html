@@ -242,10 +242,6 @@
               <label>Set above the minimum that cycles: <strong id="sup-marginv"></strong><input id="sup-margin" type="range" min="0" max="60" step="5"></label>
               <p class="hint">0% is a rifle that barely locks back. Each step above it adds gas.</p>
             </div>
-            <div class="wide" id="sup-dedbox">
-              <label>Restriction sized by the maker for<select id="sup-sized"></select></label>
-              <p class="hint">Modeled as a fixed restriction with a 30% reliability margin over a reference rifle (H buffer, mil-spec spring, M855, that kind of can). It isn’t tuned to your parts or ammo.</p>
-            </div>
           </div>
         </section>
         <section class="card">
@@ -287,11 +283,11 @@
         <summary><h2>How the model works, and its limits</h2><span class="gs-chev" aria-hidden="true" data-chev></span></summary>
         <ul>
           <li>A lumped model of the barrel, suppressor, gas tube and carrier, stepped every 0.5 to 4 microseconds. Gas flow through each opening uses compressible-flow equations; the carrier moves under gas, spring, friction, hammer drag and residual chamber pressure. It assumes a carbine buffer tube and a 5.56 or .223 Remington load.</li>
-          <li>Barrel pressure follows a curve through published M855 gas-port pressures (about 33,000 psi at the carbine port and 26,500 psi at the mid-length port). Each load scales that curve to match published velocities by barrel length: M193 about 2,990 fps and M855 about 2,920 fps from 14.5 in; 77 gr OTM about 2,750 fps from 18 in and 2,400 fps from 10.3 in; Federal AE223 about 2,990 fps from 16 in. The model lands within about 1 to 3% of those figures. Powder charges are estimates (24 to 26 grains).</li>
-          <li>Timing check: unsuppressed, the bolt starts to unlock about 1.4 ms after ignition with carbine gas and 1.7 ms with rifle gas. Reported values are about 1.25 ms and 1.75 ms.</li>
-          <li>Unlocking geometry from the M16 cam path: 0.070 in of carrier travel before the bolt turns, then 0.213 in to unlock it. Buffer stroke 3.77 in.</li>
-          <li>Springs (force with the bolt closed): mil-spec 6.2 lb from the M4 drawing loads; Sprinco Blue 7.9 lb measured; White 6.9, White Hot 7.4 and Red 8.6 lb estimated from Sprinco’s stated ratios. Rates are scaled from the mil-spec 1.57 lb/in.</li>
-          <li>Gas ports: typical factory sizes, for example 0.0625 in on 14.5 to 16 in carbine gas, 0.070 in on 10.3 in carbine, 0.093 in on 20 in rifle gas, 0.060 in on pistol gas. Others are estimates. Enter your own if you know it.</li>
+          <li>Barrel pressure follows a curve through published M855 gas-port pressures: about 33,000 psi at the carbine port, 27,000 psi at the mid-length port and 19,000 psi at the rifle port. It is capped at 55,000 psi. The curve’s strength is fitted to the published Swedish M855 velocity table (8.3 to 20 in barrels); the model lands within about 1% from 10.6 in up and 2.5% at 8.3 in. Each other load is fitted to its published velocity: M193 3,250 fps from 20 in, 77 gr OTM 2,750 fps from 18 in, Federal AE223 3,240 fps from its 24 in test barrel. Powder charges are estimates (24 to 26 grains).</li>
+          <li>Timing (model only, not checked against a measurement): unsuppressed, the carrier starts to turn the bolt about 1.4 ms after ignition with carbine gas (14.5 in) and 1.8 ms with rifle gas (20 in).</li>
+          <li>Unlocking geometry from the M16 cam path: 0.070 in of carrier travel before the bolt turns, then 0.213 in to turn it 22.5°. Buffer stroke 3.77 in.</li>
+          <li>Springs (force with the bolt closed and locked back): mil-spec 6.2 and 12.1 lb (1.57 lb/in). Sprinco White is rated by Sprinco as equal to a new mil-spec spring. Sprinco Blue 7.5 and 14.5 lb and Red 8.5 and 15.0 lb are from published bench tests. White Hot (6.9 lb) is placed midway between White and Blue, as Sprinco describes it. Buffers: carbine 3.0, H 3.8, H2 4.6 and H3 5.2 oz (H3s are sold from 5.0 to 5.4 oz).</li>
+          <li>Gas ports: published factory sizes where known, for example 0.0625 in on 14.5 and 16 in carbine gas, 0.070 in on a 10.3 in carbine, 0.0785 in on a 13.7 in mid-length, 0.093 in on a 20 in rifle. Pistol and intermediate ports are estimates. Enter your own if you know it.</li>
           <li>Suppressors are described only by internal volume and an effective exit opening (5.56 conventional about 0.05 in², reduced backpressure about 0.08 in², flow-through about 0.25 in²; .30-cal cans larger). These are estimates, not measurements of any product.</li>
           <li>“Cycles” means the carrier reaches full stroke at 3 ft/s or more. The model does not simulate the forward stroke, feeding, bolt bounce, fouling or temperature, or how gas splits between the ejection port and the charging handle.</li>
           <li>Use the numbers to compare setups. The milligram values are rough; the differences between setups are more reliable than the totals.</li>

@@ -48,3 +48,62 @@ test('a gas port too close to the muzzle is not a valid combination', () => {
   assert.equal(S.validGas(10.3, 'rifle'), false);
   assert.equal(S.validGas(16, 'mid'), true);
 });
+
+// ---------- The model against published figures (see the sources in suppressor-model.js) ----------
+
+test('the pressure curve passes through the published carbine, mid-length and rifle port pressures', () => {
+  const psi = (x) => S.boreP(x, S.LOADS.m855) / S.PSI;
+  assert.ok(Math.abs(psi(7.8) - 33000) < 1);
+  assert.ok(Math.abs(psi(9.8) - 27000) < 1);
+  assert.ok(Math.abs(psi(12.8) - 19000) < 1);
+  assert.ok(psi(1) <= 55000);
+  for (let x = 2; x < 24; x += 0.5) assert.ok(psi(x + 0.5) < psi(x) + 1e-6, `pressure rises at ${x} in`);
+});
+
+test('M855 velocities match the published Swedish table within 3%, and 1.5% from 10 in up', () => {
+  // velocity 4 m from the muzzle, plus about 13 fps lost over those 4 m
+  const table = [[8.3, 2372], [9.4, 2507], [10.6, 2612], [11.8, 2707], [13.0, 2766], [14.2, 2841], [15.4, 2881], [16.5, 2927], [17.7, 2972], [18.9, 3002], [20.0, 3025]];
+  for (const [L, v] of table) {
+    const err = Math.abs(S.ballistics(L, 'm855').muzzleFps / (v + 13) - 1);
+    assert.ok(err < (L >= 10 ? 0.015 : 0.03), `${L} in off by ${(err * 100).toFixed(1)}%`);
+  }
+});
+
+test('each other load matches its published velocity within 1%', () => {
+  for (const [load, L, v] of [['m193', 20, 3250], ['otm77', 18, 2750], ['r223', 24, 3240]]) {
+    const err = Math.abs(S.ballistics(L, load).muzzleFps / v - 1);
+    assert.ok(err < 0.01, `${load} off by ${(err * 100).toFixed(1)}%`);
+  }
+});
+
+test('typical gas ports match published factory sizes', () => {
+  for (const [L, gas, d] of [[10.3, 'carbine', 0.070], [10.5, 'carbine', 0.073], [11.5, 'carbine', 0.071], [12.5, 'carbine', 0.068], [14.5, 'carbine', 0.0625],
+    [16, 'carbine', 0.0625], [13.7, 'mid', 0.0785], [14.5, 'mid', 0.077], [16, 'mid', 0.076], [18, 'rifle', 0.0995], [20, 'rifle', 0.093]]) {
+    assert.equal(S.typicalPort(L, gas), d, `${L} in ${gas}`);
+  }
+});
+
+test('springs use their measured bolt-closed and locked-back forces; old saved springs still load', () => {
+  const rate = (id) => { const s = S.SPRINGS.find((x) => x[1] === id); return (s[3] - s[2]) / S.SPRING_TRAVEL; };
+  assert.ok(Math.abs(rate('milspec') - 1.57) < 0.01);
+  const cfg = S.configFrom({ ...S.DEFAULT_SETUP, spring: 'red' });
+  assert.equal(cfg.springF1, 8.5);
+  assert.ok(Math.abs(cfg.springK - 6.5 / 3.75) < 1e-9);
+  assert.equal(S.normalizeSuppressor({ spring: '7.9' }).spring, 'blue');
+  assert.equal(S.normalizeSuppressor({ spring: '0' }).spring, 'custom');
+});
+
+test('the dedicated suppressed block is gone; a setup saved with it loads as fixed', () => {
+  assert.deepEqual(Object.keys(S.BLOCKS), ['fixed', 'adj']);
+  assert.equal(S.normalizeSuppressor({ block: 'ded' }).block, 'fixed');
+});
+
+test('every valid barrel and gas system gives a finite result that cycles with a fixed block', () => {
+  for (const barrel of S.BARRELS) for (const gas of Object.keys(S.GAS)) {
+    if (!S.validGas(barrel, gas)) continue;
+    const s = { ...S.DEFAULT_SETUP, barrel: String(barrel), gas };
+    const e = S.evaluate(S.configFrom(s), s, false, false);
+    assert.ok(Number.isFinite(e.face) && e.face > 0, `${barrel} in ${gas}`);
+    assert.ok(e.cycles, `${barrel} in ${gas} should cycle with a full gas port`);
+  }
+});
