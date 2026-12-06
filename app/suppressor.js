@@ -127,6 +127,10 @@ function showSetupMode(fa) {
   const done = Boolean(fa.suppressor);
   for (const el of $('view-suppressor').querySelectorAll('[data-sup-done]')) el.hidden = !done;
   $('sup-intro').hidden = done;
+  // Your setup can't be closed until the suppressor is set up; after that it
+  // opens and closes like the other sections, starting closed.
+  $('sup-setup').classList.toggle('setting-up', !done);
+  $('sup-setup').open = !done;
   $('sup-finish').hidden = done;
   $('sup-sub').textContent = done ? `${fa.name} · ${suppressorName(fa.suppressor)}` : `${fa.name} · Set up your suppressor`;
 }
@@ -136,6 +140,10 @@ const supSetup = (fa) => fa.suppressor || supDraft;
 function fillSuppressorForm(s) {
   for (const k of SUP_FIELDS) supField(k).value = s[k];
 }
+
+$('sup-setup').querySelector('summary').addEventListener('click', (e) => {
+  if ($('sup-setup').classList.contains('setting-up')) e.preventDefault();
+});
 
 // Finish setup saves the suppressor and shows the results from the top.
 $('sup-form').addEventListener('submit', (e) => {

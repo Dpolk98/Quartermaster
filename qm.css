@@ -455,6 +455,17 @@ dialog.sheet {
 .sup-chart-block .hint { margin: 0 0 var(--gap); }
 .sup-about ul { margin: 0; padding: 0 var(--pad-x) var(--pad-y) calc(var(--pad-x) + 18px); font-size: .85rem; color: var(--muted); }
 .sup-about li + li { margin-top: 6px; }
+/* Your setup: always open while setting up, opens and closes after */
+.sup-setup > summary { display: flex; align-items: center; justify-content: flex-start; gap: 8px; cursor: pointer; list-style: none; }
+.sup-setup > summary::-webkit-details-marker { display: none; }
+.sup-setup > summary h2 { flex: 1; margin: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+.sup-setup[open] > summary .gs-chev { transform: rotate(180deg); }
+.sup-setup.setting-up > summary { cursor: default; }
+.sup-setup.setting-up > summary .gs-chev { display: none; }
+/* Once set up, its heading is a card row like Stats for nerds */
+.sup-setup:not(.setting-up) > summary { margin: 0 0 var(--gap); padding: var(--pad-y) var(--pad-x); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-family: inherit; font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+:where(:root:not([data-theme])) .sup-setup:not(.setting-up) > summary { border-color: #23272b; font-family: inherit; }
+.sup-setup:not(.setting-up) > summary .gs-chev { color: var(--muted); }
 #view-suppressor .sup-intro { margin: 0 4px var(--gap); }
 .sup-finish { width: 100%; padding: 12px; margin-bottom: var(--gap); border-radius: 12px; font-weight: 600; }
 .sup-finish:disabled { opacity: .5; cursor: not-allowed; }
