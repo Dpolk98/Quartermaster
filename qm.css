@@ -544,3 +544,36 @@ dialog.sheet {
   html[data-theme="contrast"] :is(.tab, .fa-back, .kpi) { text-decoration: none; }
 }
 .drawer { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+
+/* ---------- Quick Tour (app/tour.js) ----------
+   A card beside a spotlight, as in Prep Tracker. The spotlight's huge shadow
+   dims everything around it, the tab bar and side menu included; it sits
+   under the Terminal theme's scan lines. The card is a <dialog>, placed by
+   the script. */
+.tour-offer-dialog { width: min(420px, calc(100vw - 32px)); }
+.tour-offer-dialog .settings-text { margin: 0 0 var(--gap-head); }
+.tour-offer-actions, .tour-actions { justify-content: flex-end; flex-wrap: wrap; }
+.tour-spot {
+  --tour-dim: rgb(0 0 0 / .55);
+  position: fixed; z-index: 40; pointer-events: none;
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 200vmax var(--tour-dim);
+}
+.tour-spot[hidden] { display: none; }
+.tour-spot.no-target { box-shadow: 0 0 0 200vmax var(--tour-dim); }
+:where(:root:not([data-theme])) .tour-spot, :where(html[data-theme="night"]) .tour-spot { --tour-dim: rgb(0 0 0 / .72); }
+:where(html[data-theme="aero"]) .tour-spot { --tour-dim: rgb(5 35 65 / .5); }
+:where(html[data-theme="pastel"]) .tour-spot { --tour-dim: rgb(60 40 110 / .45); }
+/* The menu's own dimming would double up with the spotlight's. */
+body.touring .scrim { opacity: 0; }
+.tour-dialog {
+  position: fixed; inset: auto; margin: 0;
+  width: min(380px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto;
+}
+.tour-dialog::backdrop { background: transparent; }
+.tour-dialog h2 { margin-bottom: 6px; }
+.tour-dialog h2:focus { outline: none; }
+.tour-dialog .settings-text { margin: 0; }
+.tour-actions { align-items: center; margin-top: var(--gap-section); }
+.tour-actions #tour-skip { margin-right: auto; }
+.tour-actions #tour-next { min-width: 92px; }

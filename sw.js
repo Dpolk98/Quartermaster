@@ -39,6 +39,7 @@ const FILES = [
   'app/settings.js',
   'app/backup.js',
   'app/welcome.js',
+  'app/tour.js',
   'app/tip.js',
   'app/contact.js',
   'app/update.js',

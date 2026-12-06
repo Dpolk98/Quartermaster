@@ -405,6 +405,11 @@
         <p class="settings-text">Quartermaster was developed with the help of AI. It’s free to use, has no ads, and keeps your data on your device. Nothing you enter is sent anywhere.</p>
         <p class="settings-text" id="offline-status" hidden>Saved on this device, so it opens without a connection.</p>
         <p class="settings-text"><a href="#/welcome">Read the welcome guide again</a></p>
+        <h3 class="settings-subhead">Quick Tour</h3>
+        <p class="settings-text">A short walk-through of where everything is, how to add entries, and how to keep up with round counts and service.</p>
+        <div class="data-tools">
+          <button type="button" id="tour-again">Take the quick tour</button>
+        </div>
         <div class="install-about" id="install-about" hidden>
           <h3>Install the App</h3>
           <p class="settings-text">Add Quartermaster to your home screen to open it like any other app, full screen and even with no connection.</p>
@@ -485,10 +490,11 @@
       <section class="card welcome-tour">
         <h2>What Quartermaster Does</h2>
         <ul class="reasons">
-          <li><strong>Keeps a list of your firearms.</strong> Make, model, caliber, serial number, where it’s kept, and notes, all in one place.</li>
-          <li><strong>Counts every round.</strong> Log each range trip with every firearm you brought, the rounds each fired, the ammo used, and any malfunctions. Each firearm keeps a running total, and you can add the rounds it had before you started tracking.</li>
-          <li><strong>Keeps maintenance on schedule.</strong> Give each firearm tasks like cleaning or replacing a spring, due every so many rounds, every so many months, or both. The Overview shows what’s due and what’s coming up.</li>
+          <li><strong>Gives each firearm its own page.</strong> Home lists your armory with each firearm’s round count and next service. Tap one for its page, with Overview, Service, Parts, and Log tabs. The serial number, where it’s kept, and your notes sit behind the (i) button, out of the way.</li>
+          <li><strong>Counts every round.</strong> Log each range trip from the + button at the bottom, with every firearm you brought, the rounds each fired, the ammo used, and any malfunctions. Each firearm keeps a running total, and you can add the rounds it had before you started tracking.</li>
+          <li><strong>Keeps service on schedule.</strong> Give each firearm regular upkeep, like cleaning, and long-term upkeep, like replacing a recoil spring, due every so many rounds, every so many months, or both. Home shows what’s due and what’s coming up.</li>
           <li><strong>Tracks spare parts and ammo.</strong> Note what you have on hand and where it’s kept, and set a minimum to be flagged when you’re running low. Rounds fired at the range come off your ammo count.</li>
+          <li><strong>Tunes a suppressed rifle.</strong> The Suppressor Configurator, on a rifle’s Parts tab, takes your barrel, gas system, buffer, spring, and suppressor and estimates whether it will run tuned or overgassed, with the setups worth trying side by side.</li>
           <li><strong>Prints a record.</strong> The Print Summary lists everything as a plain document, for paper or a PDF, with serial numbers only if you choose.</li>
         </ul>
       </section>
@@ -814,6 +820,31 @@
     </div>
   </dialog>
 
+  <!-- Offered once, right after the first firearm is added (see app/tour.js) -->
+  <dialog id="tour-offer-dialog" class="tour-offer-dialog" aria-labelledby="tour-offer-title">
+    <p class="setup-step">Firearm Added</p>
+    <h2 id="tour-offer-title">Want a Quick Tour?</h2>
+    <p class="settings-text">See where everything is, and how to log range trips, ammo, and service. It takes about a minute.</p>
+    <p class="hint">You can take it later in Settings, under About the App.</p>
+    <div class="actions tour-offer-actions">
+      <button type="button" id="tour-offer-skip">No thanks</button>
+      <button type="button" class="primary" id="tour-offer-start">Show me around</button>
+    </div>
+  </dialog>
+
+  <!-- The quick tour: a card beside a spotlight on each part of the app (see app/tour.js) -->
+  <div id="tour-spot" class="tour-spot" aria-hidden="true" hidden></div>
+  <dialog id="tour-dialog" class="tour-dialog" aria-labelledby="tour-title" aria-describedby="tour-text">
+    <p class="setup-step" id="tour-count"></p>
+    <h2 id="tour-title" tabindex="-1"></h2>
+    <p class="settings-text" id="tour-text"></p>
+    <div class="actions tour-actions">
+      <button type="button" class="link-btn" id="tour-skip">Skip tour</button>
+      <button type="button" id="tour-back">Back</button>
+      <button type="button" class="primary" id="tour-next">Next</button>
+    </div>
+  </dialog>
+
   <!-- Shown once, after the first firearm is added, in a browser tab only (see app/install.js) -->
   <dialog id="install-dialog" class="install-dialog" aria-labelledby="install-title">
     <h2 id="install-title">Install Quartermaster</h2>
@@ -862,6 +893,7 @@
   <script src="app/settings.js"></script>
   <script src="app/backup.js"></script>
   <script src="app/welcome.js"></script>
+  <script src="app/tour.js"></script>
   <script src="app/tip.js"></script>
   <script src="app/contact.js"></script>
   <script src="app/update.js"></script>

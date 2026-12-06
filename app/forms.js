@@ -119,7 +119,8 @@ $('firearm-form').addEventListener('submit', (e) => {
   }
   if (!commit()) return;
   if (newId) location.hash = `#/firearm/${newId}`;
-  if (first) offerInstallAfterSetup();
+  // The Quick Tour offer comes first; the install pop-up follows it (app/tour.js).
+  if (first) offerTourAfterSetup();
 });
 $('fa-delete').addEventListener('click', () => deleteFromForm('firearm'));
 
