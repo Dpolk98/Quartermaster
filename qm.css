@@ -450,6 +450,9 @@ dialog.sheet {
 .sup-fold > summary h2 { flex: 1; margin: 0; font-size: 1rem; font-weight: 600; }
 .sup-fold[open] .gs-chev { transform: rotate(180deg); }
 .sup-fold-body { padding: 0 var(--pad-x) var(--pad-y); }
+.sup-chart-block { margin-bottom: 16px; }
+.sup-sub-head { margin: 0 0 4px; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.sup-chart-block .hint { margin: 0 0 var(--gap); }
 .sup-about ul { margin: 0; padding: 0 var(--pad-x) var(--pad-y) calc(var(--pad-x) + 18px); font-size: .85rem; color: var(--muted); }
 .sup-about li + li { margin-top: 6px; }
 #view-suppressor .sup-intro { margin: 0 4px var(--gap); }
