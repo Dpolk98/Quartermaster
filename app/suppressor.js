@@ -1,7 +1,7 @@
 // ---------- A rifle's suppressor ----------
 // "Suppressor Configurator" on a rifle's Parts tab opens the suppressor's own
 // page. Before a suppressor is set up, the page shows only the setup (the
-// example rifle's, to start) and a Finish setup button; nothing is saved and
+// default setup, to start) and a Finish setup button; nothing is saved and
 // no results show until it's tapped (Daniel's ask). After that: the gas
 // model's result at the top, Stats for nerds, the pressure chart, the setup,
 // and comparisons with other buffers, springs and cans. Every change is saved
@@ -60,7 +60,7 @@ function openSuppressorConfigurator(firearmId) {
   location.hash = `#/suppressor/${firearmId}`;
 }
 
-// Where a new setup starts: the example rifle, with .223 ammo for a .223.
+// Where a new setup starts: the default setup, with .223 ammo for a .223.
 function startingSetup(fa) {
   const setup = { ...SUPPRESSOR.DEFAULT_SETUP };
   if (/\.?223\s*rem/i.test(fa.caliber)) setup.load = 'r223';

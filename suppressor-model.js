@@ -223,10 +223,10 @@
   const BORES = { '556': '5.56 bore', '30': '.30 cal bore on a 5.56 rifle' };
   const SIZES = { compact: 'Compact (about 6 in³ inside)', standard: 'Standard (about 9 in³ inside)', large: 'Large (about 13 in³ inside)' };
   const DESIGNS = { conventional: 'Conventional baffles (high backpressure)', rbp: 'Reduced backpressure', flow: 'Flow-through' };
-  // The example rifle a new suppressor starts from: M193 from a 13.7 in
-  // mid-length barrel, adjustable block 5% above minimum, H3 buffer, Sprinco
-  // White Hot spring, standard reduced-backpressure 5.56 can.
-  const DEFAULT_SETUP = { load: 'm193', barrel: '13.7', gas: 'mid', port: '', block: 'adj', margin: '5', sized: 'rbp', bcg: '11.6', buffer: '5.2', spring: '7.4', bufc: '5.2', sprc: '7.4', cal: '556', size: 'standard', design: 'rbp' };
+  // Where a new setup starts (Daniel's defaults, 2026-12-06): M193 from a
+  // 16 in carbine-gas barrel, fixed gas block, carbine buffer, mil-spec
+  // carbine spring, standard 5.56 can with conventional baffles.
+  const DEFAULT_SETUP = { load: 'm193', barrel: '16', gas: 'carbine', port: '', block: 'fixed', margin: '5', sized: 'rbp', bcg: '11.6', buffer: '3', spring: '6.2', bufc: '3', sprc: '6.2', cal: '556', size: 'standard', design: 'conventional' };
 
   const pick = (v, allowed, fallback) => (allowed.includes(String(v)) ? String(v) : fallback);
   const inRange = (v, lo, hi, fallback) => {
@@ -234,7 +234,7 @@
     return v !== '' && v !== null && Number.isFinite(n) && n >= lo && n <= hi ? String(n) : fallback;
   };
   // A saved setup with anything missing or out of range set back to the
-  // example's value; null when there's no suppressor.
+  // default's value; null when there's no suppressor.
   function normalizeSuppressor(s) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
     const D = DEFAULT_SETUP;
