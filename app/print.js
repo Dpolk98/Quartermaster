@@ -39,8 +39,8 @@ function renderPrint() {
       </dl>
     </section>
     <section class="pd-section"><h3>Firearms</h3>${printTable(faHeaders, faRows)}</section>
-    <section class="pd-section"><h3>Maintenance</h3>${printTable(['Task', 'Firearm', 'Status', 'Next', 'Schedule'],
-      tasks.map(({ task, ...st }) => [escapeHtml(task.name), escapeHtml(firearmName(task.firearmId)), STATUS_TEXT[st.status], escapeHtml(taskWhen(task, st)), escapeHtml(taskEvery(task))]))}</section>
+    <section class="pd-section"><h3>Maintenance</h3>${printTable(['Task', 'Kind', 'Firearm', 'Status', 'Next', 'Schedule'],
+      tasks.map(({ task, ...st }) => [escapeHtml(task.name), TASK_KINDS.find((k) => k.id === task.kind).short, escapeHtml(firearmName(task.firearmId)), STATUS_TEXT[st.status], escapeHtml(taskWhen(task, st)), escapeHtml(taskEvery(task))]))}</section>
     <section class="pd-section"><h3>Spare Parts</h3>${printTable(['Part', 'For', 'Qty', 'Part no.', 'Kept'],
       state.parts.map((p) => [escapeHtml(p.name), escapeHtml(p.firearmId ? firearmName(p.firearmId) : 'General'), num.format(p.quantity), escapeHtml(p.number), escapeHtml(p.location)]))}</section>
     <section class="pd-section"><h3>Ammunition</h3>${printTable(['Caliber', 'Load', 'Rounds', 'Kept'],

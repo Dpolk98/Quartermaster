@@ -181,7 +181,7 @@
             <button type="button" class="primary" data-open="maint">Log service</button>
           </div>
         </div>
-        <p class="hint">Sorted with what’s due first. A task is due once either its round count or its time runs out, whichever comes first.</p>
+        <p class="hint">Regular upkeep and long-term part replacements, each sorted with what’s due first. A task is due once either its round count or its time runs out, whichever comes first.</p>
         <ul class="items" id="task-list"></ul>
         <p class="empty" id="task-empty" hidden></p>
       </section>
@@ -503,6 +503,9 @@
         </label>
         <label class="wide">Task
           <input id="t-name" required maxlength="60" list="task-names" placeholder="e.g. Clean and lubricate">
+        </label>
+        <label class="wide">Kind
+          <select id="t-kind"></select>
         </label>
         <label>Every (rounds)
           <input id="t-rounds" type="number" min="0" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 500">
