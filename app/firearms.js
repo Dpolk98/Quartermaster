@@ -106,8 +106,8 @@ function renderFirearm(page) {
   $('fa-last-card').hidden = !trips.length;
   $('fa-last').innerHTML = trips.length ? tripGunRow(trips[0], fa.id) : '';
 
-  // Service: its tasks, soonest due first.
-  $('fa-tasks').innerHTML = tasks.map(({ task, ...st }) => taskRow(task, st, { showFirearm: false })).join('');
+  // Service: its tasks, regular then long-term, each soonest due first.
+  $('fa-tasks').innerHTML = taskGroups(tasks, { showFirearm: false });
   $('fa-tasks-empty').hidden = tasks.length > 0;
 
   // Parts set aside for it.
@@ -138,7 +138,6 @@ function renderFirearm(page) {
     ['Caliber', escapeHtml(fa.caliber)],
     ['Serial', escapeHtml(fa.serial)],
     ['Acquired', fa.acquired ? formatDate(fa.acquired) : ''],
-    ['Price', fa.price !== null ? money.format(fa.price) : ''],
     ['Kept', escapeHtml(fa.location)],
     ['Rounds before tracking', fa.baseRounds ? num.format(fa.baseRounds) : ''],
     ['Notes', escapeHtml(fa.notes)],

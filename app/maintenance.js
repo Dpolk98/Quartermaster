@@ -17,6 +17,19 @@ function taskRow(task, st, { showFirearm = true } = {}) {
   });
 }
 
+// Tasks split under Regular and Long-term headings, keeping the order given.
+// Both headings show once there's any task, so it's clear where each kind goes.
+function taskGroups(tasks, opts) {
+  if (!tasks.length) return '';
+  return TASK_KINDS.map((k) => {
+    const mine = tasks.filter((t) => t.task.kind === k.id);
+    const head = `<li class="group-head"><span>${k.name}</span><span class="group-count">${mine.length || ''}</span></li>`;
+    return head + (mine.length
+      ? mine.map(({ task, ...st }) => taskRow(task, st, opts)).join('')
+      : `<li class="group-empty">${escapeHtml(k.hint)}. None scheduled.</li>`);
+  }).join('');
+}
+
 function maintRow(m, { showFirearm = true } = {}) {
   const used = m.partsUsed.map((u) => {
     const p = state.parts.find((x) => x.id === u.partId);
@@ -37,10 +50,10 @@ function maintRow(m, { showFirearm = true } = {}) {
 
 function renderMaintenance() {
   const tasks = tasksByUrgency(state);
-  $('task-list').innerHTML = tasks.map(({ task, ...st }) => taskRow(task, st)).join('');
+  $('task-list').innerHTML = taskGroups(tasks);
   $('task-empty').hidden = tasks.length > 0;
   $('task-empty').textContent = state.firearms.length
-    ? 'No tasks yet. Add one for each kind of upkeep you want reminders for, like cleaning or replacing springs.'
+    ? 'No tasks yet. Add regular upkeep like cleaning and batteries, and long-term work like replacing springs every few thousand rounds.'
     : 'Add a firearm first. It can start with a cleaning task from your Maintenance Defaults in Settings.';
   const log = [...state.maintenance].sort((a, b) => b.date.localeCompare(a.date));
   $('maint-list').innerHTML = log.map((m) => maintRow(m)).join('');

@@ -86,7 +86,6 @@ FORMS.firearm = {
     $('fa-serial').value = fa.serial || '';
     $('fa-acquired').value = fa.acquired || '';
     $('fa-base').value = fa.baseRounds || '';
-    $('fa-price').value = fa.price ?? '';
     $('fa-location').value = fa.location || '';
     $('fa-notes').value = fa.notes || '';
     // A new firearm can start with a cleaning task from the defaults.
@@ -104,7 +103,7 @@ $('firearm-form').addEventListener('submit', (e) => {
   const fields = {
     name: val('fa-name'), make: val('fa-make'), model: val('fa-model'), type: $('fa-type').value,
     caliber: val('fa-caliber'), serial: val('fa-serial'), acquired: $('fa-acquired').value,
-    baseRounds: Math.max(0, Math.floor(Number(val('fa-base')) || 0)), price: optNum('fa-price'),
+    baseRounds: Math.max(0, Math.floor(Number(val('fa-base')) || 0)),
     location: val('fa-location'), notes: val('fa-notes'),
   };
   const first = !state.firearms.length;
@@ -114,7 +113,7 @@ $('firearm-form').addEventListener('submit', (e) => {
     newId = makeId();
     state.firearms.push({ id: newId, ...fields, added: today() });
     if ($('fa-schedule').checked && !$('fa-schedule-row').hidden) {
-      state.tasks.push({ id: makeId(), firearmId: newId, name: CLEANING_TASK, ...state.defaults, lastDate: today(), lastRounds: fields.baseRounds, notes: '' });
+      state.tasks.push({ id: makeId(), firearmId: newId, name: CLEANING_TASK, kind: 'regular', ...state.defaults, lastDate: today(), lastRounds: fields.baseRounds, notes: '' });
     }
   }
   if (!commit()) return;
@@ -308,6 +307,8 @@ FORMS.task = {
     $('t-firearm').innerHTML = firearmOptions(firearmId);
     $('t-firearm').closest('label').hidden = Boolean(fixed);
     $('t-name').value = t.name || '';
+    $('t-kind').value = t.kind || guessTaskKind(t.name);
+    taskKindTouched = Boolean(id);
     $('t-rounds').value = t.everyRounds || '';
     $('t-months').value = t.everyMonths || '';
     $('t-last-date').value = t.lastDate || today();
@@ -316,6 +317,15 @@ FORMS.task = {
     $('t-rounds').setCustomValidity('');
   },
 };
+
+// Until it's picked by hand, a new task's kind follows its name:
+// "Replace recoil spring" is long-term, "Clean and lubricate" regular.
+let taskKindTouched = false;
+$('t-kind').innerHTML = TASK_KINDS.map((k) => `<option value="${k.id}">${k.name}</option>`).join('');
+$('t-kind').addEventListener('change', () => { taskKindTouched = true; });
+$('t-name').addEventListener('input', () => {
+  if (!taskKindTouched) $('t-kind').value = guessTaskKind($('t-name').value);
+});
 
 // A new task's "last done" count follows the firearm chosen.
 $('t-firearm').addEventListener('change', () => {
@@ -326,7 +336,7 @@ $('task-form').addEventListener('input', () => $('t-rounds').setCustomValidity('
 $('task-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const fields = {
-    firearmId: $('t-firearm').value, name: val('t-name'),
+    firearmId: $('t-firearm').value, name: val('t-name'), kind: $('t-kind').value,
     everyRounds: optNum('t-rounds') > 0 ? Math.floor(optNum('t-rounds')) : null,
     everyMonths: optNum('t-months') > 0 ? Math.floor(optNum('t-months')) : null,
     lastDate: $('t-last-date').value || today(),

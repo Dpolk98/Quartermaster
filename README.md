@@ -18,7 +18,7 @@ After the first firearm is added, a one-time popup explains how to install the a
 A tab bar along the bottom reaches **Home**, **Range**, **Ammo**, and **Service**, with a **+** button in the middle for every kind of entry: log a range trip, add ammo (rounds onto a load you track, or a new load), log service, add a part, or add a firearm. The button at the top right of each page opens the full menu, which also has Firearms, Spare Parts, Settings, and Print Summary. Each page has its own link, such as `#/range`.
 
 - **Home**: rounds fired, service due or coming up, and low stock across the top; the backup reminder when it's time; then every firearm with its round count and a ring that fills toward its next service (green, amber when coming up, red when due).
-- **A firearm's page** (`#/firearm/<id>`): its name, with an **(i)** button at the top right for its details (serial number, acquired, price, where it's kept, notes) and **Edit**. Then its round count, **Log range trip** and **Log service**, and four tabs:
+- **A firearm's page** (`#/firearm/<id>`): its name, with an **(i)** button at the top right for its details (serial number, acquired, where it's kept, notes) and **Edit**. Then its round count, **Log range trip** and **Log service**, and four tabs:
   - **Overview**: the next service, the ammo on hand in its caliber (with + to add rounds), and the last range trip.
   - **Service**: its tasks, due first, each with a bar and **Mark done**.
   - **Parts**: spare parts set aside for it, with − and + on each.
@@ -28,7 +28,7 @@ A tab bar along the bottom reaches **Home**, **Range**, **Ammo**, and **Service*
 - **Service**: every task across all firearms, due first, and the service log.
 - **Spare Parts** (from the menu): grouped by firearm, then general parts, with − and + on each.
 - **Settings**: Maintenance Defaults, Theme, Backup, About the App (install steps, update check), Contact the Developer, and Support the App (Ko-fi).
-- **Print Summary**: firearms, maintenance, parts, and ammo as a plain document for paper or a PDF. Serial numbers and purchase prices are left off unless ticked.
+- **Print Summary**: firearms, maintenance, parts, and ammo as a plain document for paper or a PDF. Serial numbers are left off unless ticked.
 
 Numbers, bars, and rings are always drawn as one unbroken piece, never split into segments or digit tiles.
 

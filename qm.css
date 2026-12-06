@@ -265,6 +265,10 @@ dialog.sheet {
 .timeline .item { position: relative; border-top: 0; padding: 8px 0; }
 .timeline .item::before { content: ''; position: absolute; left: -21px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--warn); }
 .timeline .item[data-kind="maint"]::before { border-color: var(--ok); }
+.group-head { display: flex; justify-content: space-between; padding: 12px 0 2px; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; list-style: none; }
+.group-head:first-child { padding-top: 0; }
+.group-head + .item { border-top: none; }
+.group-empty { padding: 8px 0 4px; color: var(--muted); font-size: .85rem; list-style: none; }
 .year-head { font-size: .7rem; font-weight: 600; color: var(--muted); letter-spacing: .1em; padding: 6px 0 0; list-style: none; }
 
 /* Parts: − count + on the row */

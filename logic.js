@@ -7,12 +7,15 @@
 //                range trips, each with every firearm shot on it and the ammo it
 //                went through (ammoId null: not from the ammo list); a firearm's
 //                rounds are its ammo lines added up
-//   tasks:       [{ id, firearmId, name, everyRounds, everyMonths, lastDate, lastRounds, notes }]
+//   tasks:       [{ id, firearmId, name, kind, everyRounds, everyMonths, lastDate, lastRounds, notes }]
+//                kind is 'regular' (cleaning, batteries) or 'longterm' (springs,
+//                cam pins, parts replaced every few thousand rounds)
 //   maintenance: [{ id, firearmId, taskId, name, date, rounds, notes, partsUsed: [{ partId, qty }] }]
 //   parts:       [{ id, name, firearmId, quantity, min, number, location, notes }]
 //   ammo:        [{ id, caliber, name, quantity, min, use, location, notes }]
 //   defaults:    { everyRounds, everyMonths }   the cleaning task new firearms start with
 //   startedOn:   'YYYY-MM-DD'
+//   (price is no longer asked for or shown; a price saved earlier is kept)
 
 const FIREARM_TYPES = [
   { id: 'handgun', name: 'Handgun', icon: 'handgun' },
@@ -24,6 +27,24 @@ const FIREARM_TYPES = [
 
 const DEFAULT_SCHEDULE = { everyRounds: 500, everyMonths: 6 };
 const CLEANING_TASK = 'Clean and lubricate';
+
+// The two kinds of service task. Regular upkeep comes around often; long-term
+// work replaces wearing parts every couple thousand rounds or so.
+const TASK_KINDS = [
+  { id: 'regular', name: 'Regular maintenance', short: 'Regular', hint: 'Cleaning, lubrication, batteries, zero checks' },
+  { id: 'longterm', name: 'Long-term maintenance', short: 'Long-term', hint: 'Springs, cam pins, extractors, gas rings: parts replaced every few thousand rounds' },
+];
+
+// A sensible kind for a task from its name, for tasks saved before kinds
+// existed and as the starting choice while a new task's name is typed.
+// Upkeep words win, so "Replace optic battery" stays regular.
+const REGULAR_WORDS = /clean|\blub|\boil|grease|wipe|\bbore\b|batter|\bzero|torque|\bdry\b|\brust\b|\bwax\b/i;
+const LONGTERM_WORDS = /spring|\bcam\b|extractor|ejector|firing pin|striker|gas ring|o-ring|buffer|barrel|bolt|\blugs?\b|trigger|\bsear\b|hammer|\bpins?\b|rebuild|overhaul|replace/i;
+function guessTaskKind(name) {
+  const n = String(name || '');
+  if (REGULAR_WORDS.test(n)) return 'regular';
+  return LONGTERM_WORDS.test(n) ? 'longterm' : 'regular';
+}
 
 // A task counts as coming up once 80% of its rounds are used, or within
 // 30 days of its date.
@@ -305,6 +326,7 @@ function normalize(data = {}) {
     id: idOf(t.id),
     firearmId: t.firearmId,
     name: str(t.name, 60),
+    kind: TASK_KINDS.some((k) => k.id === t.kind) ? t.kind : guessTaskKind(t.name),
     everyRounds: toOptionalCount(t.everyRounds),
     everyMonths: toOptionalCount(t.everyMonths),
     lastDate: isIsoDate(t.lastDate) ? t.lastDate : '',
@@ -409,7 +431,7 @@ function validateBackup(data) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    FIREARM_TYPES, DEFAULT_SCHEDULE, CLEANING_TASK, toIsoDate, parseIsoDate, addMonths, daysUntil,
+    FIREARM_TYPES, DEFAULT_SCHEDULE, CLEANING_TASK, TASK_KINDS, guessTaskKind, toIsoDate, parseIsoDate, addMonths, daysUntil,
     roundCount, totalRoundsFired, roundsInYear, taskStatus, tasksByUrgency, markTaskDone,
     roundsPerDay, tasksBySoonest,
     gunEntries, tripRounds, tripMalfunctions, tripHas, takeAmmo, putBackAmmo, mergeAmmoLines, removeFirearmFromTrips,

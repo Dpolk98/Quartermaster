@@ -211,3 +211,21 @@ test('one firearm can go through several kinds of ammo on a trip', () => {
   assert.deepEqual(d.ammo.map((a) => a.quantity), [300, 30]);
   assert.equal(L.validateBackup({ firearms: [{ id: 'a', name: 'A' }], sessions: [{ date: '2026-01-01', guns: [{ firearmId: 'a', ammo: 'x' }] }] }).length, 1);
 });
+
+test('tasks are regular or long-term; older saved tasks get a kind from their name', () => {
+  const d = L.normalize({
+    firearms: [{ id: 'ar', name: 'Rifle' }],
+    tasks: [
+      { id: 'a', firearmId: 'ar', name: 'Clean and lubricate', everyRounds: 500 },
+      { id: 'b', firearmId: 'ar', name: 'Replace recoil spring', everyRounds: 3000 },
+      { id: 'c', firearmId: 'ar', name: 'Replace optic battery', everyMonths: 12 },
+      { id: 'd', firearmId: 'ar', name: 'Replace cam pin', everyRounds: 5000 },
+      { id: 'e', firearmId: 'ar', name: 'Something odd', everyRounds: 100 },
+      { id: 'f', firearmId: 'ar', name: 'Clean bolt', kind: 'longterm', everyRounds: 100 },
+      { id: 'g', firearmId: 'ar', name: 'Replace extractor', kind: 'bogus', everyRounds: 100 },
+    ],
+  });
+  assert.deepEqual(d.tasks.map((t) => t.kind), ['regular', 'longterm', 'regular', 'longterm', 'regular', 'longterm', 'longterm']);
+  // Home's next service still looks across both kinds.
+  assert.equal(L.tasksBySoonest(d, 'ar').length, 7);
+});
