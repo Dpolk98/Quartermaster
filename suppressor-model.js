@@ -220,7 +220,7 @@
   const BLOCKS = { fixed: 'Fixed (full gas port)', adj: 'Adjustable', ded: 'Dedicated suppressed setting' };
   const SIZED = { conventional: 'Conventional 5.56 can', rbp: 'Reduced-backpressure 5.56 can' };
   const BCGS = { '11.6': 'Standard (11.6 oz)', '8.5': 'Lightweight (8.5 oz)' };
-  const BORES = { '556': '5.56 can', '30': '.30-cal can on a 5.56 rifle' };
+  const BORES = { '556': '5.56 bore', '30': '.30 cal bore on a 5.56 rifle' };
   const SIZES = { compact: 'Compact (about 6 in³ inside)', standard: 'Standard (about 9 in³ inside)', large: 'Large (about 13 in³ inside)' };
   const DESIGNS = { conventional: 'Conventional baffles (high backpressure)', rbp: 'Reduced backpressure', flow: 'Flow-through' };
   // The example rifle a new suppressor starts from: M193 from a 13.7 in
