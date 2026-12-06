@@ -95,9 +95,10 @@ document.addEventListener('keydown', (e) => {
 
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
 
-// Home is lit on Home and on a firearm's page; the others on their own page.
+// Home is lit on Home and on a firearm's page, Service on a task's page;
+// the others on their own page.
 function renderTabbar(page) {
-  const on = page.firearmId ? 'overview' : page.slug === '' ? 'overview' : page.slug;
+  const on = page.tab || (page.firearmId ? 'overview' : page.slug === '' ? 'overview' : page.slug);
   for (const t of document.querySelectorAll('#tabbar [data-tab-for]')) {
     if (t.dataset.tabFor === on) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');

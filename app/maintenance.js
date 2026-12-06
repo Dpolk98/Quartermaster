@@ -1,33 +1,65 @@
 // ---------- Rendering: Maintenance ----------
 
-function taskRow(task, st, { showFirearm = true } = {}) {
-  return row({
-    kind: 'task', id: task.id,
-    title: showFirearm ? `${task.name}: ${firearmName(task.firearmId)}` : task.name,
-    href: showFirearm ? `#/firearm/${task.firearmId}` : '',
-    badges: badge(st.status),
-    actions: [{ act: 'done', label: 'Mark done' }, EDIT, DELETE],
-    facts: [
-      ['Next', escapeHtml(taskWhen(task, st))],
-      ['Schedule', escapeHtml(taskEvery(task))],
-      ['Last done', task.lastDate ? `${formatDate(task.lastDate)} at ${plural(task.lastRounds, 'round')}` : ''],
-      ['Notes', escapeHtml(task.notes)],
-    ],
-    extra: `<span class="mini-bar ${st.status}" aria-hidden="true"><span style="width:${Math.min(100, Math.round(st.progress * 100))}%"></span></span>${st.status === 'ok' ? '' : doneButton(task)}`,
-  });
+// A task in a list: its name, when it's next due, and how far along it is.
+// Tapping it opens the task's own page with everything else.
+function taskTile(task, st) {
+  return `
+    <li class="task-tile ${st.status}">
+      <a href="#/task/${task.id}">
+        <span class="task-name">${escapeHtml(task.name)}</span>
+        <span class="task-next">${escapeHtml(taskWhen(task, st))}</span>
+        <span class="mini-bar ${st.status}" aria-hidden="true"><span style="width:${Math.min(100, Math.round(st.progress * 100))}%"></span></span>
+      </a>
+    </li>`;
 }
 
-// Tasks split under Regular and Long-term headings, keeping the order given.
-// Both headings show once there's any task, so it's clear where each kind goes.
-function taskGroups(tasks, opts) {
+// Regular and long-term tasks, each in its own colored block with its own
+// icon, keeping the order given. Both show once there's any task, so it's
+// clear where each kind goes.
+function kindGroups(tasks) {
   if (!tasks.length) return '';
   return TASK_KINDS.map((k) => {
     const mine = tasks.filter((t) => t.task.kind === k.id);
-    const head = `<li class="group-head"><span>${k.name}</span><span class="group-count">${mine.length || ''}</span></li>`;
-    return head + (mine.length
-      ? mine.map(({ task, ...st }) => taskRow(task, st, opts)).join('')
-      : `<li class="group-empty">${escapeHtml(k.hint)}. None scheduled.</li>`);
+    return `
+      <div class="kind-group kind-${k.id}">
+        <div class="kind-head">${icon(k.icon)}<span>${k.name}</span><span class="kind-count">${mine.length || ''}</span></div>
+        ${mine.length
+          ? `<ul class="task-tiles">${mine.map(({ task, ...st }) => taskTile(task, st)).join('')}</ul>`
+          : `<p class="kind-empty">${escapeHtml(k.hint)}. None scheduled.</p>`}
+      </div>`;
   }).join('');
+}
+
+// Which firearms' sections are open on the Service page. Until someone opens
+// or closes one, a firearm with something due or coming up starts open.
+const serviceOpen = new Map();
+
+function serviceSummary(tasks) {
+  const due = tasks.filter((t) => t.status === 'due').length;
+  const soon = tasks.filter((t) => t.status === 'soon').length;
+  if (!tasks.length) return { cls: 'none', text: 'No tasks' };
+  if (due) return { cls: 'due', text: `${due} due` };
+  if (soon) return { cls: 'soon', text: `${soon} coming up` };
+  return { cls: 'ok', text: 'All good' };
+}
+
+function gunServiceSection(fa) {
+  const tasks = tasksBySoonest(state, fa.id);
+  const sum = serviceSummary(tasks);
+  const open = serviceOpen.has(fa.id) ? serviceOpen.get(fa.id) : sum.cls === 'due' || sum.cls === 'soon';
+  return `
+    <details class="card gun-service" data-firearm="${fa.id}"${open ? ' open' : ''}>
+      <summary>
+        <span class="gs-icon" aria-hidden="true">${icon(typeOf(fa).icon)}</span>
+        <span class="gs-name">${escapeHtml(fa.name)}</span>
+        <span class="gs-status ${sum.cls}">${sum.text}</span>
+        <span class="gs-chev" aria-hidden="true">${icon('chevronDown')}</span>
+      </summary>
+      <div class="gs-body">
+        ${kindGroups(tasks) || '<p class="kind-empty">No service scheduled yet.</p>'}
+        <button type="button" class="link-btn gs-add" data-add-task="${fa.id}">+ Add a task for ${escapeHtml(fa.name)}</button>
+      </div>
+    </details>`;
 }
 
 function maintRow(m, { showFirearm = true } = {}) {
@@ -49,16 +81,67 @@ function maintRow(m, { showFirearm = true } = {}) {
 }
 
 function renderMaintenance() {
-  const tasks = tasksByUrgency(state);
-  $('task-list').innerHTML = taskGroups(tasks);
-  $('task-empty').hidden = tasks.length > 0;
-  $('task-empty').textContent = state.firearms.length
-    ? 'No tasks yet. Add regular upkeep like cleaning and batteries, and long-term work like replacing springs every few thousand rounds.'
-    : 'Add a firearm first. It can start with a cleaning task from your Maintenance Defaults in Settings.';
+  $('service-guns').innerHTML = state.firearms.map(gunServiceSection).join('');
+  $('task-empty').hidden = state.tasks.length > 0 || state.firearms.length > 0;
+  $('task-empty').textContent = 'Add a firearm first. It can start with a cleaning task from your Maintenance Defaults in Settings.';
   const log = [...state.maintenance].sort((a, b) => b.date.localeCompare(a.date));
   $('maint-list').innerHTML = log.map((m) => maintRow(m)).join('');
   $('maint-empty').hidden = log.length > 0;
 }
+
+// toggle doesn't bubble, so it's caught on the way down.
+$('service-guns').addEventListener('toggle', (e) => {
+  const d = e.target.closest?.('details[data-firearm]');
+  if (d) serviceOpen.set(d.dataset.firearm, d.open);
+}, true);
+$('service-guns').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-add-task]');
+  if (b) openForm('task', null, { firearmId: b.dataset.addTask });
+});
+
+// ---------- One task's page ----------
+
+// Where the task page's back link goes: the page it was opened from.
+let placeBeforeTask = { href: '#/maintenance', label: 'Service' };
+function rememberPlace(page) {
+  if (page.taskId) return;
+  placeBeforeTask = page.firearmId ? { href: `#/${page.slug}`, label: page.name } : { href: `#/${page.slug}`, label: page.slug === '' ? 'Home' : page.name };
+}
+
+function renderTask(page) {
+  const task = state.tasks.find((t) => t.id === page.taskId);
+  const st = taskStatus(task, state);
+  const kind = TASK_KINDS.find((k) => k.id === task.kind);
+  const fa = firearmById(task.firearmId);
+  $('task-back-label').textContent = placeBeforeTask.label;
+  $('task-back').href = placeBeforeTask.href;
+  $('task-icon').innerHTML = icon(kind.icon);
+  $('task-icon').className = `fa-type-icon task-icon kind-${kind.id}`;
+  $('task-heading').textContent = task.name;
+  $('task-sub').innerHTML = `<a href="#/firearm/${fa.id}">${escapeHtml(fa.name)}</a> · <span class="kind-label kind-${kind.id}">${kind.name}</span>`;
+  const when = nextWhen({ task, ...st });
+  $('task-next').innerHTML = `
+    <div class="next-row"><span class="next-name">${escapeHtml(STATUS_TEXT[st.status])}</span><span class="next-when ${st.status}">${escapeHtml(when || 'no schedule set')}</span></div>
+    <span class="mini-bar ${st.status}" aria-hidden="true"><span style="width:${Math.min(100, Math.round(st.progress * 100))}%"></span></span>
+    <p class="hint next-detail">${escapeHtml(taskWhen(task, st))}</p>`;
+  $('task-facts').innerHTML = [
+    ['Schedule', escapeHtml(taskEvery(task))],
+    ['Last done', task.lastDate ? `${formatDate(task.lastDate)} at ${plural(task.lastRounds, 'round')}` : 'Not yet'],
+    ['Rounds now', num.format(rounds(task.firearmId))],
+    ['Notes', escapeHtml(task.notes)],
+  ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const log = state.maintenance.filter((m) => m.taskId === task.id).sort((a, b) => b.date.localeCompare(a.date));
+  $('task-history').innerHTML = log.map((m) => maintRow(m, { showFirearm: false })).join('');
+  $('task-history-empty').hidden = log.length > 0;
+}
+
+$('task-done').innerHTML = `${icon('check')}Mark done`;
+$('task-edit').innerHTML = `${icon('wrench')}Edit task`;
+$('task-done').addEventListener('click', () => {
+  const task = state.tasks.find((t) => t.id === currentPage().taskId);
+  openForm('maint', null, { firearmId: task.firearmId, taskId: task.id });
+});
+$('task-edit').addEventListener('click', () => openForm('task', currentPage().taskId));
 
 ROW_ACTIONS.task = (act, id) => {
   const task = state.tasks.find((t) => t.id === id);

@@ -45,10 +45,18 @@ function firearmPage(fa) {
   return { slug: `firearm/${fa.id}`, firearmId: fa.id, parent: '', name: fa.name, icon: typeOf(fa).icon, blurb: describeFirearm(fa) };
 }
 
+// One service task's page: #/task/<id>. The Service tab stays lit.
+function taskPage(task) {
+  return { slug: `task/${task.id}`, taskId: task.id, tab: 'maintenance', parent: '', name: task.name, blurb: '' };
+}
+
 function currentPage() {
   const slug = location.hash.replace(/^#\/?/, '');
   const fa = slug.startsWith('firearm/') && state.firearms.find((f) => f.id === slug.slice(8));
   if (fa) return firearmPage(fa);
+  const task = slug.startsWith('task/') && state.tasks.find((t) => t.id === slug.slice(5));
+  if (task) return taskPage(task);
+  if (slug.startsWith('task/')) return PAGES.find((p) => p.slug === 'maintenance');
   return PAGES.find((p) => p.slug === slug)
     || [WELCOME_PAGE, ...SETTINGS_PAGES].find((p) => p.slug === slug) || PAGES[0];
 }

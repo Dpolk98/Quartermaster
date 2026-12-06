@@ -79,6 +79,37 @@
       </section>
     </div>
 
+    <!-- ===== One service task ===== -->
+    <div id="view-task" class="view" hidden>
+      <div class="fa-top">
+        <a class="fa-back" id="task-back" href="#/maintenance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span id="task-back-label">Service</span></a>
+      </div>
+      <div class="fa-title">
+        <span class="fa-type-icon task-icon" id="task-icon" aria-hidden="true"></span>
+        <div class="fa-title-text">
+          <h1 id="task-heading"></h1>
+          <p id="task-sub"></p>
+        </div>
+      </div>
+      <section class="card">
+        <div class="card-head mini-head"><h2>Next</h2></div>
+        <div id="task-next"></div>
+      </section>
+      <div class="fa-actions">
+        <button type="button" class="primary" id="task-done"></button>
+        <button type="button" id="task-edit"></button>
+      </div>
+      <section class="card task-details">
+        <div class="card-head mini-head"><h2>Details</h2></div>
+        <dl class="facts info-facts" id="task-facts"></dl>
+      </section>
+      <section class="card">
+        <div class="card-head mini-head"><h2>History</h2></div>
+        <ul class="items" id="task-history"></ul>
+        <p class="empty" id="task-history-empty" hidden>Not logged yet. Tap Mark done after you do it, and it shows up here.</p>
+      </section>
+    </div>
+
     <!-- ===== One firearm ===== -->
     <div id="view-firearm" class="view" hidden>
       <div class="fa-top">
@@ -128,7 +159,7 @@
 
       <div role="tabpanel" id="fa-panel-service" aria-labelledby="fa-tab-service" data-panel="service" hidden>
         <section class="card">
-          <ul class="items" id="fa-tasks"></ul>
+          <div id="fa-tasks"></div>
           <p class="empty" id="fa-tasks-empty" hidden>No service scheduled yet. Add a task, like cleaning every few hundred rounds, or check your owner’s manual for what it recommends.</p>
         </section>
         <button type="button" class="add-row" id="fa-add-task">+ Add a service task</button>
@@ -181,10 +212,10 @@
             <button type="button" class="primary" data-open="maint">Log service</button>
           </div>
         </div>
-        <p class="hint">Regular upkeep and long-term part replacements, each sorted with what’s due first. A task is due once either its round count or its time runs out, whichever comes first.</p>
-        <ul class="items" id="task-list"></ul>
+        <p class="hint">Each firearm’s regular upkeep and long-term part replacements, with what’s due first. Tap a task for its details and history.</p>
         <p class="empty" id="task-empty" hidden></p>
       </section>
+      <div id="service-guns"></div>
       <section class="card">
         <h2>Maintenance Log</h2>
         <ul class="items" id="maint-list"></ul>

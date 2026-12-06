@@ -63,9 +63,10 @@ for (const id of ['firearm-dialog', 'session-dialog', 'task-dialog', 'maint-dial
 function deleteFromForm(kind) {
   const { id } = editing;
   if (!ROW_ACTIONS[kind]('del', id)) return;
-  const wasPage = currentPage().firearmId === id;
+  const page = currentPage();
   commit();
-  if (wasPage) location.hash = '#/';
+  if (page.firearmId === id) location.hash = '#/';
+  if (page.taskId === id) location.hash = placeBeforeTask.href;
 }
 
 // ---------- Firearm ----------

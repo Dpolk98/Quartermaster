@@ -98,11 +98,6 @@ function fitServiceLines() {
 }
 window.addEventListener('resize', fitServiceLines);
 
-// The Done button under a task: logs it as done today, at today's count.
-function doneButton(task) {
-  return `<div class="row-tools"><button type="button" class="done-btn" data-act="done">${icon('check')}Mark done</button></div>`;
-}
-
 function renderBackupReminder() {
   const show = shouldRemindBackup();
   $('backup-reminder').hidden = !show;
