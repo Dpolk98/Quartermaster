@@ -116,7 +116,9 @@ $('add-sheet').addEventListener('click', (e) => {
   if (!b) return;
   $('add-sheet').close();
   const firearmId = currentPage().firearmId || null;
-  // Add ammo opens the entry form, with the caliber filled in on a firearm's page.
+  // Add ammo moves to the Ammo page and opens the entry form over it, with the
+  // caliber filled in when it was chosen on a firearm's page.
+  if (b.dataset.sheet === 'ammo' && location.hash !== '#/ammo') location.hash = '#/ammo';
   openForm(b.dataset.sheet, null, { firearmId });
 });
 
