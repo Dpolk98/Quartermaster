@@ -7,7 +7,7 @@ function pageBack(page) {
   return null;
 }
 
-const VIEWS = ['overview', 'firearms', 'firearm', 'range', 'maintenance', 'parts', 'ammo', 'settings', 'print', 'welcome'];
+const VIEWS = ['overview', 'firearms', 'firearm', 'task', 'range', 'maintenance', 'parts', 'ammo', 'settings', 'print', 'welcome'];
 
 function render() {
   const page = currentPage();
@@ -16,7 +16,7 @@ function render() {
 
   document.title = page.slug ? `${page.name} · ${APP_NAME}` : APP_NAME;
   // A firearm's page draws its own heading; Home's is the app's name.
-  $('page-head').hidden = Boolean(page.firearmId);
+  $('page-head').hidden = Boolean(page.firearmId || page.taskId);
   $('page-icon').hidden = true;
   const back = pageBack(page);
   $('page-back').hidden = !back;
@@ -29,11 +29,13 @@ function render() {
   $('page-sub').hidden = home || !page.blurb;
   $('page-sub').textContent = page.blurb;
 
+  rememberPlace(page);
   renderNav(page);
   renderTabbar(page);
 
   const view = page.slug === '' ? 'overview'
     : page.firearmId ? 'firearm'
+    : page.taskId ? 'task'
     : page.parent === 'settings' ? 'settings'
     : page.slug;
   for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
@@ -41,6 +43,7 @@ function render() {
   if (view === 'overview') renderOverview();
   if (view === 'firearms') renderFirearms();
   if (view === 'firearm') renderFirearm(page);
+  if (view === 'task') renderTask(page);
   if (view === 'range') renderRange();
   if (view === 'maintenance') renderMaintenance();
   if (view === 'parts') renderParts();

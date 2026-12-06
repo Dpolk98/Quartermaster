@@ -31,8 +31,8 @@ const CLEANING_TASK = 'Clean and lubricate';
 // The two kinds of service task. Regular upkeep comes around often; long-term
 // work replaces wearing parts every couple thousand rounds or so.
 const TASK_KINDS = [
-  { id: 'regular', name: 'Regular maintenance', short: 'Regular', hint: 'Cleaning, lubrication, batteries, zero checks' },
-  { id: 'longterm', name: 'Long-term maintenance', short: 'Long-term', hint: 'Springs, cam pins, extractors, gas rings: parts replaced every few thousand rounds' },
+  { id: 'regular', name: 'Regular maintenance', short: 'Regular', icon: 'droplet', hint: 'Cleaning, lubrication, batteries, zero checks' },
+  { id: 'longterm', name: 'Long-term maintenance', short: 'Long-term', icon: 'gear', hint: 'Springs, cam pins, extractors, gas rings: parts replaced every few thousand rounds' },
 ];
 
 // A sensible kind for a task from its name, for tasks saved before kinds
