@@ -55,6 +55,16 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000.
 
+## Trying an update before it goes live
+
+`tools/preview.command` runs any pull request on your Mac before it's merged. Double-click it (the first time, macOS may ask you to right-click it and choose **Open**). It lists the updates waiting to go live; press Return for the newest, or type an update's number, or `main` for the live version. It downloads that version from GitHub and opens it in your browser, and prints a link for your phone on the same Wi-Fi.
+
+- The preview has its own address (`http://localhost:8123`), so its saved data is separate from the live app's. Import a backup in the preview to try an update with your real list; it stays there for next time.
+- A strip at the top says which update you're looking at.
+- Files are never cached and the offline copy (`sw.js`) is left out, so a reload always shows that version.
+- Needs only `curl`, `unzip`, and `python3`. If macOS says python3 is missing, run `xcode-select --install`.
+- Close the Terminal window to stop it.
+
 ## Tests
 
 `logic.js` holds the data rules (round counts, maintenance status, ammo totals, loading saved data, and checking backups) with no page code, so the tests load it straight into Node. They use Node's built-in test runner (Node 22 or later):
